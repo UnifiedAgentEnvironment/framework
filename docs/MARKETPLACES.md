@@ -1,0 +1,83 @@
+# Marketplace and profile contract
+
+## Marketplace contents
+
+A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs, agent defaults, and related files. The extension's catalog entry point is `.agentenv/config.yaml`.
+
+```text
+marketplace/
+├── .agentenv/
+│   ├── config.yaml
+│   ├── profiles/
+│   │   ├── baseline/profile.yaml
+│   │   └── frontend/profile.yaml
+│   └── agents/
+│       ├── codex/config.toml
+│       └── claude-code/settings.json
+├── plugins/                   # optional native plugin contents
+└── skills/                    # optional skill contents
+```
+
+The catalog declares profiles by stable ID and file path. Profile paths are relative to the `.agentenv/` directory, so `profiles/baseline/profile.yaml` resolves to `.agentenv/profiles/baseline/profile.yaml`. A catalog or profile path MUST resolve inside the Marketplace source.
+
+## Catalog file: `.agentenv/config.yaml`
+
+The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; `name` is its display name; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
+
+```yaml
+apiVersion: uae@v1
+id: team-marketplace
+name: Team Marketplace
+profiles:
+  - id: baseline
+    path: profiles/baseline/profile.yaml
+  - id: frontend
+    path: profiles/frontend/profile.yaml
+```
+
+The profile declaration ID identifies the profile directory and MUST match the `id` in the referenced profile file. Implementations SHOULD reject duplicate IDs and paths that escape the Marketplace source.
+
+## Profile file: `profile.yaml`
+
+Each profile file is YAML with `apiVersion: uae@v1`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` is a string classification label; consumers may use it as the displayed category. `activation` is `optional` or `forced`:
+
+- `forced` means the profile applies whenever a project declares the Marketplace.
+- `optional` means the project selects it globally or for a configured project path.
+
+```yaml
+apiVersion: uae@v1
+id: frontend
+name: Frontend conventions
+description: Shared guidance for frontend work.
+tags: frontend
+activation: optional
+assets:
+  - scripts/check-generated.sh
+aiHooks:
+  - id: frontend-session-start
+    event: SessionStart
+    command: ./scripts/session-start.sh
+    commandWindows: .\scripts\session-start.ps1
+  - id: frontend-before-edit
+    event: PreToolUse
+    matcher: '.*'
+    command: ./scripts/check-edit.sh
+gitHooks:
+  - id: frontend-pre-commit
+    event: pre-commit
+    command: ./scripts/pre-commit.sh
+```
+
+`AGENTS.md` may sit beside `profile.yaml` and provide profile-specific instructions. `assets` lists additional files made available to profile commands. Asset paths are relative to the profile directory and MUST remain inside the Marketplace source.
+
+`aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, and a `command`. A hook may include a `matcher` when the selected agent event supports one and a `commandWindows` alternative for Windows environments. AI event and Git event names follow the corresponding host interfaces; implementations may support a documented subset. Hook commands execute with the permissions of the implementing process and should be treated as executable code from the Marketplace.
+
+## Agent defaults
+
+An opted-in Marketplace may provide per-agent defaults at `.agentenv/agents/<agent-id>/`. The conventional Codex file is `config.toml`; the conventional Claude Code file is `settings.json`. These files describe native settings for the named agent. Merge order, conflict handling, and placeholders are implementation behavior and SHOULD be documented by each implementation.
+
+## Project selections
+
+Project manifests refer to a profile by `profile-id@marketplace-name`. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file may record approved hook IDs for optional profiles; its exact schema and lifecycle are implementation-defined.
+
+The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, native defaults, and plugin material.

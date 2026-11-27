@@ -1,0 +1,35 @@
+# Unified Agent Environment Framework Specification
+
+**Framework version:** 1
+
+## Purpose and scope
+
+Unified Agent Environment defines portable contracts for combining a private project configuration, reusable Marketplace sources, and a code repository into an agent workspace. The framework describes the information and relationships shared by these sources. Implementations choose how users create, validate, resolve, and apply them.
+
+The framework is tool-neutral. It does not prescribe a command-line interface, a workspace manager, a particular agent vendor, or a method for enforcing operating-system access. Native agent features remain subject to the capabilities and trust model of each agent.
+
+## Configuration model
+
+A project configuration and its code repository are separate. The project configuration is the portable source of project intent; the code repository contains application code, tests, and project-owned files. One project configuration binds one code repository. Implementations may keep machine-local checkout locations and generated state outside both repositories.
+
+The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. A Marketplace provides reusable catalog material and may provide native agent defaults. A code repository supplies the project content on which the configured agents work.
+
+The [Project configuration contract](PROJECT-CONFIGURATION.md) defines the manifest and private repository layout. The [Marketplace and profile contract](MARKETPLACES.md) defines Marketplace catalogs and profile files.
+
+## Scope and inheritance
+
+The repository root is the global project scope. A project may define additional paths relative to the repository root. Environment variables and skills declared at the root apply throughout the repository. Declarations on a path apply to that path and its descendants, with the closest applicable value taking precedence where values can override one another.
+
+Profile selections may be global or path-scoped. A global selection is inherited by project paths. Required profiles apply whenever their Marketplace is declared; optional profiles require a project selection. A selection can enable a profile's conventions and choose which optional hooks are active.
+
+## Marketplace model
+
+A Marketplace is an explicitly declared source. Its catalog can describe profiles; the same source may also be used for native plugins and agent-specific defaults. Declaring a Marketplace does not by itself establish the authority or correctness of its contents. Teams choose trusted sources through their project configuration and repository policies.
+
+Profile instructions and descriptions express conventions for an agent. Hook commands can run checks at supported agent or version-control events. Neither instructions nor hooks alone guarantee that a project is compliant or create a security boundary. Implementations and teams remain responsible for native trust prompts, process isolation, repository protections, and operating-system permissions.
+
+## Portability and implementation boundaries
+
+Project manifests use relative paths for repository subdirectories and source references for external content. Machine-specific checkout paths, credentials, and transient execution state are not part of the portable manifest. Implementations may maintain private selection or reconciliation state, but SHALL keep it distinct from the project manifest and public code repository.
+
+The contracts in this framework describe data shape and intended meaning. Implementations may add user interfaces and lifecycle behavior while preserving these portable contracts. An implementation-specific specification may define how those contracts are validated and applied.
