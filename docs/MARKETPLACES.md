@@ -18,11 +18,11 @@ marketplace/
 └── skills/                    # optional skill contents
 ```
 
-The catalog declares profiles by stable ID and file path. Profile paths are relative to the `.agentenv/` directory, so `profiles/baseline/profile.yaml` resolves to `.agentenv/profiles/baseline/profile.yaml`. A catalog or profile path MUST resolve inside the Marketplace source.
+The catalog declares the Marketplace's stable ID and display name, plus profiles by stable ID and file path. The Marketplace ID and name are descriptive catalog metadata; project selections continue to identify a Marketplace using the source configured in the project manifest. Profile paths are relative to the `.agentenv/` directory, so `profiles/baseline/profile.yaml` resolves to `.agentenv/profiles/baseline/profile.yaml`. A catalog or profile path MUST resolve inside the Marketplace source.
 
 ## Catalog file: `.agentenv/config.yaml`
 
-The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; `name` is its display name; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
+The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; optional `name` is its display name and defaults to `id`; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
 
 ```yaml
 apiVersion: uae@v1
