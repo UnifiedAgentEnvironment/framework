@@ -45,9 +45,9 @@ environmentVariables:
 
 specification:
   - arc42: true
-    path: docs/architecture
-  - adrs: true
-    path: docs/decisions
+    path: docs/arc42
+  - adr: true
+    path: docs/adr
   - spec-driven: true
     framework: openspec
 
