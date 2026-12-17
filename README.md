@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Teams need to manage an AI agent's configuration and project knowledge separately from the application it helps build. This framework connects the application repository with a separate project-configuration repository and provisions each developer's local workspace with the same agent environment. Specifications, architecture decisions, and agent instructions stay with the configuration repository, keeping agent-specific knowledge out of the application codebase while giving the team a consistent setup.
+Teams need to manage an AI agent's configuration and project knowledge alongside application code. This framework connects the configuration to a shared or separate code checkout and provisions each developer's local workspace with the same agent environment. Agent instructions live with the configuration. In a separate-repository setup, teams choose which checkout owns the specifications and architecture decisions.
 
 Unified agent environment defines portable, tool-neutral contracts for connecting a private project configuration, reusable marketplace sources, and a code repository to agent harnesses. It describes the shared data model; implementations provide their own user experience and workspace lifecycle.
 
@@ -18,7 +18,7 @@ Unified agent environment defines portable, tool-neutral contracts for connectin
 | Marketplace | Reusable profile catalogs, policy hooks, optional native plugins, skills, and agent defaults. |
 | Project repository | Application code, tests, and project-owned files. |
 
-The project configuration remains separate from the code repository. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Forced profiles apply when their marketplace is declared; optional profiles are selected by the project.
+The project configuration and code can share one repository or use separate repositories. In the latter case the project chooses the specification root. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Forced profiles apply when their marketplace is declared; optional profiles are selected by the project.
 
 ## Framework contracts
 

@@ -2,7 +2,7 @@
 
 ## Configuration repository
 
-The project configuration repository stores portable project intent and private guidance separately from the code repository. A typical layout is:
+The configuration directory stores portable project settings and agent guidance. It can be the code checkout or a separate configuration directory. The example below shows a Dual Repository project with specifications in Config.
 
 ```text
 project-config/
@@ -31,7 +31,19 @@ project-config/
 
 `.agentenv/project.yaml` is the project manifest. Private instruction templates live under `.agentenv/agents/`. A local skill source may live in the configuration repository or elsewhere. The specification directory contains the project's architecture, decisions, or requirements. The optional `.agentenv/selections.yaml` stores choices made from Marketplace catalogs separately from the manifest.
 
-The portable configuration SHOULD be version-controlled and shared with project contributors. Credentials and machine-specific checkout paths MUST stay out of version control. The code repository remains separately owned and may be checked out at a different location on each machine.
+The portable configuration SHOULD be version-controlled and shared with project contributors. Credentials and machine-specific checkout paths MUST stay out of version control. In Dual Repository the code checkout may be at a different location on each machine.
+
+## Project layout and specification location
+
+| `projectLayout` | `specificationLocation` | Code target | Specification root |
+| --- | --- | --- | --- |
+| `single` | Omitted | Config directory | Config directory |
+| `dual` | `config` | Separate code checkout | Config directory |
+| `dual` | `code` | Separate code checkout | Code checkout |
+
+The defaults are `projectLayout: dual` and, for Dual Repository, `specificationLocation: config`. For Single Repository the config and target refer to the same canonical checkout. Omit `project.repository` and `specificationLocation` in that layout. Dual Repository requires `project.repository`. All OpenSpec or Spec Kit, Arc42, and ADR paths are relative to the specification root shown above.
+
+Layout is a one-time project choice. A team changing between Single and Dual handles repository consolidation and Git history itself. Within Dual Repository, changing the specification location relocates the configured specification and documentation trees. Implementations that provide relocation SHOULD preview the move, check both checkouts, and preserve claims on existing files and Git exclusions. The location controls file placement.
 
 ## Project files by agent
 
@@ -62,6 +74,8 @@ apiVersion: uae@v2
 id: sample-project
 name: Sample Project
 version: 1.0.0
+projectLayout: dual
+specificationLocation: config
 
 agents:
   - id: codex
@@ -115,6 +129,8 @@ project:
 | --- | --- |
 | `kind`, `apiVersion` | Manifest kind and versioned schema identifier. |
 | `id`, `name`, `version` | Stable project identity, display name, and manifest version. |
+| `projectLayout` | `single` or `dual`. Defaults to `dual`. |
+| `specificationLocation` | `config` or `code` in Dual Repository. Defaults to `config`. |
 | `agents` | Agent harnesses enabled for this project. Each entry has an `id`. |
 | `environmentVariables` | Root environment variables, as `key` and scalar `value` entries. |
 | `specification` | Enabled architecture, decision, and requirements documentation locations. |
@@ -122,7 +138,7 @@ project:
 | `plugins` | Native plugin selectors in `plugin@marketplace` form, optionally limited to agents. |
 | `project` | Repository binding and root/path-scoped project declarations. |
 
-`project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
+In Dual Repository, `project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
 
 Environment variables may be declared at the root and on paths. A path's values override root values with the same key. Path strings are relative to the code repository root and identify subdirectories.
 
@@ -136,7 +152,7 @@ Source declarations use one of three types:
 | `remote` | Git URL |
 | `local` | Filesystem path |
 
-Git sources may select a branch, tag, or commit using `ref` or a revision suffix in the source, but not both. Local sources do not use `ref`. Relative local repository, Marketplace, and skill sources in the manifest resolve from the configuration repository root. Specification and documentation paths also resolve from that root. Optional fields without a value SHOULD be omitted rather than written as YAML `null`.
+Git sources may select a branch, tag, or commit using `ref` or a revision suffix in the source, but not both. Local sources do not use `ref`. Relative local repository, Marketplace, and skill sources in the manifest resolve from the configuration repository root. Specification and documentation paths resolve from their specification root. Optional fields without a value SHOULD be omitted rather than written as YAML `null`.
 
 A standalone skill declaration has `type`, `source`, and `name`, where `name` matches the skill's `SKILL.md` frontmatter. A plugin declaration has an `id` of `plugin@marketplace`; optional agent lists restrict its applicability.
 
