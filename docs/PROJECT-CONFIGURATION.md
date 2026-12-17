@@ -66,10 +66,9 @@ The `.agents/` tree is local to the checkout. For a Git configuration repository
 
 ## `.agentenv/project.yaml`
 
-The manifest is YAML. Its top-level `apiVersion` identifies the framework contract. `kind` is `project`; `id` is a stable project identifier; `name` is a human-readable name; and `version` identifies the project's manifest release. `agents` lists the agent harnesses intended for the project.
+The manifest is YAML. Its top-level `apiVersion` identifies the framework contract. `id` is a stable project identifier; `name` is a human-readable name; and `version` identifies the project's manifest release. `agents` lists the agent harnesses intended for the project.
 
 ```yaml
-kind: project
 apiVersion: uae@v2
 id: sample-project
 name: Sample Project
