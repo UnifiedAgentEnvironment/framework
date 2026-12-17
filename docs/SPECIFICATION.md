@@ -12,7 +12,7 @@ The framework is tool-neutral. It does not prescribe a command-line interface, a
 
 A project configuration and its code repository are separate. The project configuration is the portable source of project intent; the code repository contains application code, tests, and project-owned files. One project configuration binds one code repository. The project manifest lives at `.agentenv/project.yaml`. Project-scoped agent homes and their runtime data live under `.agents/<agent>/` in the configuration directory so they can be archived with it. Git excludes that directory through its local `info/exclude`. Implementations may keep machine-local checkout registrations and shared caches outside both repositories.
 
-The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. A Marketplace provides reusable catalog material and may provide native agent defaults. A code repository supplies the project content on which the configured agents work.
+The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. The project configuration can also supply native instruction templates and settings for each selected agent. A Marketplace provides reusable catalog material and may provide native agent defaults. A code repository supplies the project content on which the configured agents work.
 
 The [Project configuration contract](PROJECT-CONFIGURATION.md) defines the manifest and private repository layout. The [Marketplace and profile contract](MARKETPLACES.md) defines Marketplace catalogs and profile files.
 

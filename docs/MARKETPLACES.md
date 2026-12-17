@@ -74,7 +74,7 @@ gitHooks:
 
 ## Agent defaults
 
-An opted-in Marketplace may provide per-agent defaults at `.agentenv/agents/<agent-id>/`. The conventional Codex file is `config.toml`; the conventional Claude Code file is `settings.json`. These files describe native settings for the named agent. Merge order, conflict handling, and placeholders are implementation behavior and SHOULD be documented by each implementation.
+An opted-in Marketplace may provide per-agent defaults at `.agentenv/agents/<agent-id>/`. The conventional Codex file is `config.toml`; the conventional Claude Code file is `settings.json`. These files describe native settings for the named agent. Project agent settings take precedence over Marketplace defaults. Implementations SHOULD document how they order Marketplace defaults and expand placeholders. See the [project files by agent](PROJECT-CONFIGURATION.md#project-files-by-agent).
 
 ## Project selections
 

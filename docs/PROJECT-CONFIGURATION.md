@@ -8,13 +8,19 @@ The project configuration repository stores portable project intent and private 
 project-config/
 ├── .agentenv/
 │   ├── project.yaml
-│   └── selections.yaml       # optional profile and hook choices
+│   ├── selections.yaml       # optional profile and hook choices
+│   └── agents/               # optional project files by manifest agent ID
+│       ├── codex/
+│       │   ├── AGENTS.md
+│       │   └── config.toml
+│       └── claude-code/
+│           ├── CLAUDE.md
+│           └── settings.json
 ├── .agents/                  # local agent runtime data, excluded from Git
 │   ├── codex/
 │   └── claude/
 ├── instructions/
 │   ├── AGENTS.md
-│   ├── CLAUDE.md
 │   └── frontend/
 │       └── AGENTS.md
 ├── skills/
@@ -26,6 +32,19 @@ project-config/
 `.agentenv/project.yaml` is the project manifest. Files under `instructions/` are private instruction templates. A local skill source may live in the configuration repository or elsewhere. The specification directory contains the project's architecture, decisions, or requirements. The optional `.agentenv/selections.yaml` stores choices made from Marketplace catalogs separately from the manifest.
 
 The portable configuration SHOULD be version-controlled and shared with project contributors. Credentials and machine-specific checkout paths MUST stay out of version control. The code repository remains separately owned and may be checked out at a different location on each machine.
+
+## Project files by agent
+
+The project may provide files under `.agentenv/agents/<agent-id>/`. The directory name matches the ID in the manifest, and each agent defines its own native filenames.
+
+| Agent ID | Base instructions in the target checkout root | Settings in the managed agent home |
+| --- | --- | --- |
+| `codex` | `AGENTS.md` | `config.toml` |
+| `claude-code` | `CLAUDE.md` | `settings.json` |
+
+A present base instruction file MUST lead the corresponding generated root file when that agent is configured. The root file also incorporates shared instructions, profile guidance, and other generated instructions that apply to the agent. A Claude template can include `@AGENTS.md` to import the generated root instructions explicitly. Shared path instructions continue to come from `instructions/<path>/`.
+
+Each apply MUST merge present project settings files into the corresponding managed homes, after Marketplace defaults. Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. A missing settings file leaves that project layer unapplied.
 
 ## Agent runtime data
 
