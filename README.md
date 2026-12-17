@@ -23,7 +23,7 @@ The project configuration and code can share one repository or use separate repo
 ## Framework contracts
 
 - [Project configuration](docs/PROJECT-CONFIGURATION.md) describes `.agentenv/project.yaml`, its fields, source forms, and the private configuration and agent runtime layout.
-- [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/config.yaml`, `profile.yaml`, hook declarations, and agent defaults.
+- [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/marketplace.yaml`, `profile.yaml`, hook declarations, and agent defaults.
 - [Framework specification](docs/SPECIFICATION.md) describes the shared architecture, scope inheritance, portability, and implementation boundaries.
 
 ## Examples

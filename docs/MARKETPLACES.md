@@ -2,12 +2,12 @@
 
 ## Marketplace contents
 
-A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs, agent defaults, and related files. The extension's catalog entry point is `.agentenv/config.yaml`.
+A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs, agent defaults, and related files. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
 
 ```text
 marketplace/
 ├── .agentenv/
-│   ├── config.yaml
+│   ├── marketplace.yaml
 │   ├── profiles/
 │   │   ├── baseline/profile.yaml
 │   │   └── frontend/profile.yaml
@@ -20,7 +20,9 @@ marketplace/
 
 The catalog declares the Marketplace's stable ID and display name, plus profiles by stable ID and file path. The Marketplace ID and name are descriptive catalog metadata; project selections continue to identify a Marketplace using the source configured in the project manifest. Profile paths are relative to the `.agentenv/` directory, so `profiles/baseline/profile.yaml` resolves to `.agentenv/profiles/baseline/profile.yaml`. A catalog or profile path MUST resolve inside the Marketplace source.
 
-## Catalog file: `.agentenv/config.yaml`
+## Catalog file: `.agentenv/marketplace.yaml`
+
+Rename an existing `.agentenv/config.yaml` catalog to `.agentenv/marketplace.yaml`. The former filename is no longer part of the contract.
 
 The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; optional `name` is its display name and defaults to `id`; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
 
