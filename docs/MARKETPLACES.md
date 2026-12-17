@@ -66,11 +66,18 @@ gitHooks:
   - id: frontend-pre-commit
     event: pre-commit
     command: ./scripts/pre-commit.sh
+commandRules:
+  - command: git add *
+    decision: allow
+  - command: git push *
+    decision: deny
 ```
 
 `AGENTS.md` may sit beside `profile.yaml` and provide profile-specific instructions. `assets` lists additional files made available to profile commands. Asset paths are relative to the profile directory and MUST remain inside the Marketplace source.
 
 `aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, and a `command`. A hook may include a `matcher` when the selected agent event supports one and a `commandWindows` alternative for Windows environments. AI event and Git event names follow the corresponding host interfaces; implementations may support a documented subset. Hook commands execute with the permissions of the implementing process and should be treated as executable code from the Marketplace.
+
+`commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Rules of a profile apply when the profile applies: always for a `forced` profile, and for an `optional` profile when the project selects it at the repository root. An `allow` rule from an optional profile additionally needs the project's recorded approval, as hooks do; `deny` and `ask` rules apply without it. Like hook commands, rules from a Marketplace are not a security boundary.
 
 ## Agent defaults
 

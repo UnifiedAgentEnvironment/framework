@@ -56,7 +56,59 @@ The project may provide files under `.agentenv/agents/<agent-id>/`. The director
 
 A present base instruction file MUST lead the corresponding generated root file when that agent is configured. The root file also incorporates applicable profile guidance and generated instructions. A Claude template can include `@AGENTS.md` to import the generated root instructions explicitly. For a configured project path, the same native instruction filenames may be supplied in `.agentenv/agents/<agent-id>/paths/<project-path>/`. The template starts the corresponding generated file in that checkout directory. For example, `.agentenv/agents/codex/paths/frontend/AGENTS.md` provides the base for `frontend/AGENTS.md` in the checkout.
 
-Each apply MUST merge present project settings files into the corresponding managed homes, after Marketplace defaults. Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. A missing settings file leaves that project layer unapplied.
+Each apply MUST merge present project settings files into the corresponding managed homes, after Marketplace defaults. Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
+
+## Command rules
+
+Command rules let the project and Marketplace profiles pre-approve, confirm, or block shell commands once for every configured agent. They are declared as `commandRules` in `project.yaml` (under `project`) and in a Marketplace [`profile.yaml`](MARKETPLACES.md#profile-file-profileyaml). Everything else about permissions, such as file access, network, MCP tools, permission modes, and sandbox or approval policy, stays in the native settings files.
+
+```yaml
+project:
+  commandRules:
+    - command: npm run *
+      decision: allow
+    - command: git push *
+      decision: deny
+      justification: Pushes go through the review workflow.
+```
+
+| Field | Meaning |
+| --- | --- |
+| `command` | Required. A command prefix. |
+| `decision` | Required. `allow`, `ask`, or `deny`. |
+| `agents` | Optional list of manifest agent IDs. Without it the rule applies to every configured agent. |
+| `justification` | Optional text. Implementations render it where the agent supports it and otherwise ignore it. |
+
+### Command syntax
+
+A `command` is a sequence of literal tokens separated by whitespace and matches every command that begins with those tokens. One trailing `*` token is allowed and has no effect on the meaning: `git add` and `git add *` are the same rule. There is no exact-match form, because agents do not share one. Implementations MUST reject a `*` anywhere else, quotes, shell operators (`&&`, `||`, `;`, `|`, `&`), redirections, substitutions, environment assignments, and an empty command.
+
+### Decisions
+
+| Framework | Claude Code | Codex |
+| --- | --- | --- |
+| `allow` | `permissions.allow` | `decision="allow"` |
+| `ask` | `permissions.ask` | `decision="prompt"` |
+| `deny` | `permissions.deny` | `decision="forbidden"` |
+
+### Scope and resolution
+
+Command rules are valid at the project root and in profiles. Because all project paths share one agent home, `project.paths[].commandRules` is reserved: implementations MUST reject it in this version. They MUST NOT apply the rules of an optional profile that is selected only for a project path, and SHOULD report that. Rules of forced profiles and of root-selected optional profiles apply to the whole project.
+
+Implementations collect the rules of the project and of every applicable profile, merge duplicates, and resolve a conflict between decisions for the same command by the most restrictive one: `deny` over `ask` over `allow`. Source order has no effect, and no source can lift a restriction declared by another.
+
+An `allow` rule from an optional profile grants capability that the project did not write itself. Implementations MUST NOT apply it without a recorded approval, which they store together with the approved hooks of that profile in `.agentenv/selections.yaml` (the schema is implementation-defined). They SHOULD report each skipped rule. `deny` and `ask` rules apply without approval because they only restrict. `allow` rules from `project.yaml` and from forced profiles apply directly.
+
+### Rendering
+
+Implementations render the resolved rules on every apply, after Marketplace defaults and project settings have been merged, and write them into the managed agent homes:
+
+- **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the home's `settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local runtime state under `.agents/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
+- **Codex**: implementations generate one rules file in the home's `rules/` directory, for example `agentenv-managed.rules`, and rewrite it completely on every apply. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself.
+
+An agent that is not configured in the manifest receives nothing. If a rule cannot be rendered for an agent with the same meaning, implementations MUST report that instead of approximating it.
+
+Command rules are not a security boundary. Each agent matches rules against the command text it sees: wrappers, alternative spellings such as `git -C . push`, and compound commands are handled differently by Claude Code and Codex, and the framework does not equalise them. Use agent sandboxing and managed settings where a command must reliably be blocked.
 
 ## Agent runtime data
 
@@ -112,6 +164,11 @@ project:
     - type: local
       source: ./skills/local-skill
       name: local-skill
+  commandRules:
+    - command: npm run *
+      decision: allow
+    - command: git push *
+      decision: deny
   paths:
     - path: frontend
       environmentVariables:
@@ -137,7 +194,7 @@ project:
 | `plugins` | Native plugin selectors in `plugin@marketplace` form, optionally limited to agents. |
 | `project` | Repository binding and root/path-scoped project declarations. |
 
-In Dual Repository, `project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
+In Dual Repository, `project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.commandRules` declares root [command rules](#command-rules). `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
 
 Environment variables may be declared at the root and on paths. A path's values override root values with the same key. Path strings are relative to the code repository root and identify subdirectories.
 

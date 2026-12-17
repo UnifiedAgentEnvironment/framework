@@ -26,7 +26,7 @@ Profile selections may be global or path-scoped. A global selection is inherited
 
 A Marketplace is an explicitly declared source. Its catalog can describe profiles; the same source may also be used for native plugins and agent-specific defaults. Declaring a Marketplace does not by itself establish the authority or correctness of its contents. Teams choose trusted sources through their project configuration and repository policies.
 
-Profile instructions and descriptions express conventions for an agent. Hook commands can run checks at supported agent or version-control events. Neither instructions nor hooks alone guarantee that a project is compliant or create a security boundary. Implementations and teams remain responsible for native trust prompts, process isolation, repository protections, and operating-system permissions.
+Profile instructions and descriptions express conventions for an agent. Hook commands can run checks at supported agent or version-control events. Command rules declared in the project or in profiles ask each agent to allow, confirm, or block shell commands; the framework resolves them by the most restrictive decision and leaves matching to the agent. None of instructions, hooks, or command rules alone guarantee that a project is compliant or create a security boundary. Implementations and teams remain responsible for native trust prompts, process isolation, repository protections, and operating-system permissions.
 
 ## Portability and implementation boundaries
 
