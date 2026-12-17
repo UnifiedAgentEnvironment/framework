@@ -85,6 +85,6 @@ An opted-in Marketplace may provide per-agent defaults at `.agentenv/agents/<age
 
 ## Project selections
 
-Project manifests refer to a profile by `profile-id@marketplace-name`. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file may record approved hook IDs for optional profiles; its exact schema and lifecycle are implementation-defined.
+Project manifests refer to a profile by `profile-id@marketplace-name`. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file records approved hook IDs and approvals for `allow` command rules from optional profiles. Implementations define the file's schema and lifecycle. Path-only selections do not apply command rules.
 
 The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, native defaults, and plugin material.

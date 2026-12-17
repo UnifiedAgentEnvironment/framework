@@ -83,6 +83,8 @@ project:
 
 A `command` is a sequence of literal tokens separated by whitespace and matches every command that begins with those tokens. One trailing `*` token is allowed and has no effect on the meaning: `git add` and `git add *` are the same rule. There is no exact-match form, because agents do not share one. Implementations MUST reject a `*` anywhere else, quotes, shell operators (`&&`, `||`, `;`, `|`, `&`), redirections, substitutions, environment assignments, and an empty command.
 
+Implementations that support this field MUST reject invalid or unknown rule fields. The field is additive in `uae@v2`. Older consumers may reject it or silently ignore it, so teams must upgrade their consumers before relying on rules.
+
 ### Decisions
 
 | Framework | Claude Code | Codex |
@@ -104,11 +106,11 @@ An `allow` rule from an optional profile grants capability that the project did 
 Implementations render the resolved rules on every apply, after Marketplace defaults and project settings have been merged, and write them into the managed agent homes:
 
 - **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the home's `settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local runtime state under `.agents/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
-- **Codex**: implementations generate one rules file in the home's `rules/` directory, for example `agentenv-managed.rules`, and rewrite it completely on every apply. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself.
+- **Codex**: implementations generate `rules/agentenv-managed.rules` in the managed Codex home and rewrite it completely on every apply. The file MUST begin with a generated, do-not-edit notice. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself. Codex rules are experimental and govern requests to run outside the sandbox.
 
 An agent that is not configured in the manifest receives nothing. If a rule cannot be rendered for an agent with the same meaning, implementations MUST report that instead of approximating it.
 
-Command rules are not a security boundary. Each agent matches rules against the command text it sees: wrappers, alternative spellings such as `git -C . push`, and compound commands are handled differently by Claude Code and Codex, and the framework does not equalise them. Use agent sandboxing and managed settings where a command must reliably be blocked.
+Command rules are not a security boundary. Each agent matches rules against the command text it sees: wrappers, alternative spellings such as `git -C . push`, and compound commands are handled differently by Claude Code and Codex, and the framework does not equalise them. Codex can split simple shell chains, while more complex scripts may be treated as a single invocation. Use agent sandboxing and managed settings where a command must reliably be blocked.
 
 ## Agent runtime data
 
