@@ -1,6 +1,6 @@
 # Unified Agent Environment Framework Specification
 
-**Framework version:** 1
+**Framework version:** 2 (`uae@v2`)
 
 ## Purpose and scope
 
@@ -10,7 +10,7 @@ The framework is tool-neutral. It does not prescribe a command-line interface, a
 
 ## Configuration model
 
-A project configuration and its code repository are separate. The project configuration is the portable source of project intent; the code repository contains application code, tests, and project-owned files. One project configuration binds one code repository. Implementations may keep machine-local checkout locations and generated state outside both repositories.
+A project configuration and its code repository are separate. The project configuration is the portable source of project intent; the code repository contains application code, tests, and project-owned files. One project configuration binds one code repository. The project manifest lives at `.agentenv/project.yaml`. Project-scoped agent homes and their runtime data live under `.agents/<agent>/` in the configuration directory so they can be archived with it. Git excludes that directory through its local `info/exclude`. Implementations may keep machine-local checkout registrations and shared caches outside both repositories.
 
 The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. A Marketplace provides reusable catalog material and may provide native agent defaults. A code repository supplies the project content on which the configured agents work.
 

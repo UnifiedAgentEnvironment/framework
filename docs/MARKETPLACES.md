@@ -1,4 +1,4 @@
-# Marketplace and profile contract
+# Marketplace and profile contract v2
 
 ## Marketplace contents
 
@@ -25,7 +25,7 @@ The catalog declares the Marketplace's stable ID and display name, plus profiles
 The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; optional `name` is its display name and defaults to `id`; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
 
 ```yaml
-apiVersion: uae@v1
+apiVersion: uae@v2
 id: team-marketplace
 name: Team Marketplace
 profiles:
@@ -39,13 +39,13 @@ The profile declaration ID identifies the profile directory and MUST match the `
 
 ## Profile file: `profile.yaml`
 
-Each profile file is YAML with `apiVersion: uae@v1`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` is a string classification label; consumers may use it as the displayed category. `activation` is `optional` or `forced`:
+Each profile file is YAML with `apiVersion: uae@v2`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` is a string classification label; consumers may use it as the displayed category. `activation` is `optional` or `forced`:
 
 - `forced` means the profile applies whenever a project declares the Marketplace.
 - `optional` means the project selects it globally or for a configured project path.
 
 ```yaml
-apiVersion: uae@v1
+apiVersion: uae@v2
 id: frontend
 name: Frontend conventions
 description: Shared guidance for frontend work.

@@ -1,6 +1,6 @@
 # Unified Agent Environment Framework
 
-**Framework version:** 1
+**Framework version:** 2 (`uae@v2`)
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Unified agent environment defines portable, tool-neutral contracts for connectin
 
 | Source | Contribution |
 | --- | --- |
-| Project configuration | `project.yaml`, private instructions, selected profiles and skills, environment variables, and specification locations. |
+| Project configuration | `.agentenv/project.yaml`, private instructions, selected profiles and skills, environment variables, and specification locations. |
 | Marketplace | Reusable profile catalogs, policy hooks, optional native plugins, skills, and agent defaults. |
 | Project repository | Application code, tests, and project-owned files. |
 
@@ -22,7 +22,7 @@ The project configuration remains separate from the code repository. Root declar
 
 ## Framework contracts
 
-- [Project configuration](docs/PROJECT-CONFIGURATION.md) describes `project.yaml`, its fields, source forms, and the structure of a private configuration repository.
+- [Project configuration](docs/PROJECT-CONFIGURATION.md) describes `.agentenv/project.yaml`, its fields, source forms, and the private configuration and agent runtime layout.
 - [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/config.yaml`, `profile.yaml`, hook declarations, and agent defaults.
 - [Framework specification](docs/SPECIFICATION.md) describes the shared architecture, scope inheritance, portability, and implementation boundaries.
 

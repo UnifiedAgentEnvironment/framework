@@ -1,4 +1,4 @@
-# Project configuration contract
+# Project configuration contract v2
 
 ## Configuration repository
 
@@ -6,7 +6,12 @@ The project configuration repository stores portable project intent and private 
 
 ```text
 project-config/
-├── project.yaml
+├── .agentenv/
+│   ├── project.yaml
+│   └── selections.yaml       # optional profile and hook choices
+├── .agents/                  # local agent runtime data, excluded from Git
+│   ├── codex/
+│   └── claude/
 ├── instructions/
 │   ├── AGENTS.md
 │   ├── CLAUDE.md
@@ -15,22 +20,26 @@ project-config/
 ├── skills/
 │   └── local-skill/
 │       └── SKILL.md
-├── openspec/                 # or another specification directory
-└── .agentenv/
-    └── selections.yaml       # optional profile and hook choices
+└── openspec/                 # or another specification directory
 ```
 
-`project.yaml` is the public manifest. Files under `instructions/` are private instruction templates. A local skill source may live in the configuration repository or elsewhere. The specification directory contains the project's architecture, decisions, or requirements. The optional `.agentenv/selections.yaml` stores choices made from Marketplace catalogs; it is implementation state and is not part of the public manifest. Implementations may create other machine-local state outside these repositories.
+`.agentenv/project.yaml` is the project manifest. Files under `instructions/` are private instruction templates. A local skill source may live in the configuration repository or elsewhere. The specification directory contains the project's architecture, decisions, or requirements. The optional `.agentenv/selections.yaml` stores choices made from Marketplace catalogs separately from the manifest.
 
-The configuration repository SHOULD be version-controlled and shared with project contributors. It MUST NOT contain credentials or machine-specific checkout paths. The code repository remains separately owned and may be checked out at a different location on each machine.
+The portable configuration SHOULD be version-controlled and shared with project contributors. Credentials and machine-specific checkout paths MUST stay out of version control. The code repository remains separately owned and may be checked out at a different location on each machine.
 
-## `project.yaml`
+## Agent runtime data
+
+Implementations MUST store project-scoped agent homes under `<config-dir>/.agents/<agent>/`, keyed by the native launch name, such as `codex` or `claude`. Starts from the code root and its configured paths share the same home for an agent. The project configuration directory is the namespace for this data, so its runtime data can be archived with the directory.
+
+The `.agents/` tree is local to the checkout. For a Git configuration repository, implementations MUST exclude it through Git's local `info/exclude`. A directory archive that includes hidden files can capture the runtime data along with the portable configuration.
+
+## `.agentenv/project.yaml`
 
 The manifest is YAML. Its top-level `apiVersion` identifies the framework contract. `kind` is `project`; `id` is a stable project identifier; `name` is a human-readable name; and `version` identifies the project's manifest release. `agents` lists the agent harnesses intended for the project.
 
 ```yaml
 kind: project
-apiVersion: uae@v1
+apiVersion: uae@v2
 id: sample-project
 name: Sample Project
 version: 1.0.0
@@ -108,7 +117,7 @@ Source declarations use one of three types:
 | `remote` | Git URL |
 | `local` | Filesystem path |
 
-Git sources may select a branch, tag, or commit using `ref` or a revision suffix in the source, but not both. Local sources do not use `ref`. Relative local paths are resolved from the file that declares them. Optional fields without a value SHOULD be omitted rather than written as YAML `null`.
+Git sources may select a branch, tag, or commit using `ref` or a revision suffix in the source, but not both. Local sources do not use `ref`. Relative local repository, Marketplace, and skill sources in the manifest resolve from the configuration repository root. Specification and documentation paths also resolve from that root. Optional fields without a value SHOULD be omitted rather than written as YAML `null`.
 
 A standalone skill declaration has `type`, `source`, and `name`, where `name` matches the skill's `SKILL.md` frontmatter. A plugin declaration has an `id` of `plugin@marketplace`; optional agent lists restrict its applicability.
 
@@ -116,4 +125,4 @@ The `agentenv: true` Marketplace field opts that source into the `.agentenv` cat
 
 ## Example
 
-The [complete project configuration example](https://github.com/UnifiedAgentEnvironment/dummy-project-config/blob/main/project.yaml) shows a project with a separate code repository, a Marketplace, root selections, and two scoped paths.
+The [complete project configuration example](https://github.com/UnifiedAgentEnvironment/dummy-project-config/blob/main/.agentenv/project.yaml) shows a project with a separate code repository, a Marketplace, root selections, and two scoped paths.
