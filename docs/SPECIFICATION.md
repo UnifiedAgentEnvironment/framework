@@ -12,7 +12,7 @@ The framework is tool-neutral. It does not prescribe a command-line interface, a
 
 One project configuration binds one code checkout. In Single Repository they share a root. Dual Repository uses separate roots and supports a specification location in either root. The layout determines repository topology, and the specification location determines where Arc42, ADR, and the selected specification framework reside. The project manifest lives at `.agentenv/project.yaml`. Project-scoped agent homes and their runtime data live under `.agents/<agent>/` in the configuration directory so they can be archived with it. Git excludes that directory through its local `info/exclude`. Implementations may keep machine-local checkout registrations and shared caches outside both repositories.
 
-The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. The project configuration can also supply native instruction templates and settings for each selected agent. A Marketplace provides reusable catalog material and may provide native agent defaults. A code repository supplies the project content on which the configured agents work.
+The project manifest selects agents, source repositories, Marketplaces, plugins, skills, environment variables, specification locations, and optional project paths. The project configuration can also supply native instruction templates and settings for each selected agent. Marketplace profiles may supply agent-specific instructions and settings. A code repository supplies the project content on which the configured agents work.
 
 The [Project configuration contract](PROJECT-CONFIGURATION.md) defines the manifest and private repository layout. The [Marketplace and profile contract](MARKETPLACES.md) defines Marketplace catalogs and profile files.
 
@@ -24,7 +24,7 @@ Profile selections may be global or path-scoped. A global selection is inherited
 
 ## Marketplace model
 
-A Marketplace is an explicitly declared source. Its catalog can describe profiles; the same source may also be used for native plugins and agent-specific defaults. Declaring a Marketplace does not by itself establish the authority or correctness of its contents. Teams choose trusted sources through their project configuration and repository policies.
+A Marketplace is an explicitly declared source. Its catalog can describe profiles with agent-specific files; the same source may also be used for native plugins. Declaring a Marketplace does not by itself establish the authority or correctness of its contents. Teams choose trusted sources through their project configuration and repository policies.
 
 Profile instructions and descriptions express conventions for an agent. Hook commands can run checks at supported agent or version-control events. Command rules declared in the project or in profiles ask each agent to allow, confirm, or block shell commands; the framework resolves them by the most restrictive decision and leaves matching to the agent. None of instructions, hooks, or command rules alone guarantee that a project is compliant or create a security boundary. Implementations and teams remain responsible for native trust prompts, process isolation, repository protections, and operating-system permissions.
 

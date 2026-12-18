@@ -15,7 +15,7 @@ Unified agent environment defines portable, tool-neutral contracts for connectin
 | Source | Contribution |
 | --- | --- |
 | Project configuration | `.agentenv/project.yaml`, private instructions, selected profiles and skills, environment variables, and specification locations. |
-| Marketplace | Reusable profile catalogs, policy hooks, optional native plugins, skills, and agent defaults. |
+| Marketplace | Reusable profile catalogs, policy hooks, optional native plugins, skills, and profile-specific agent files. |
 | Project repository | Application code, tests, and project-owned files. |
 
 The project configuration and code can share one repository or use separate repositories. In the latter case the project chooses the specification root. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Forced profiles apply when their marketplace is declared; optional profiles are selected by the project.
@@ -23,7 +23,7 @@ The project configuration and code can share one repository or use separate repo
 ## Framework contracts
 
 - [Project configuration](docs/PROJECT-CONFIGURATION.md) describes `.agentenv/project.yaml`, its fields, source forms, and the private configuration and agent runtime layout.
-- [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/marketplace.yaml`, `profile.yaml`, hook declarations, and agent defaults.
+- [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/marketplace.yaml`, `profile.yaml`, hook declarations, and profile-specific agent files.
 - [Framework specification](docs/SPECIFICATION.md) describes the shared architecture, scope inheritance, portability, and implementation boundaries.
 
 ## Examples

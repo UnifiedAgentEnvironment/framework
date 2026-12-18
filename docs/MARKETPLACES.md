@@ -2,18 +2,23 @@
 
 ## Marketplace contents
 
-A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs, agent defaults, and related files. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
+A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs and related files. Agent instructions and settings belong to individual profiles. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
 
 ```text
 marketplace/
 ├── .agentenv/
 │   ├── marketplace.yaml
-│   ├── profiles/
-│   │   ├── baseline/profile.yaml
-│   │   └── frontend/profile.yaml
-│   └── agents/
-│       ├── codex/config.toml
-│       └── claude-code/settings.json
+│   └── profiles/
+│       ├── baseline/profile.yaml
+│       └── frontend/
+│           ├── profile.yaml
+│           └── agents/
+│               ├── codex/
+│               │   ├── AGENTS.md
+│               │   └── config.toml
+│               └── claude-code/
+│                   ├── CLAUDE.md
+│                   └── settings.json
 ├── plugins/                   # optional native plugin contents
 └── skills/                    # optional skill contents
 ```
@@ -75,15 +80,19 @@ commandRules:
     decision: deny
 ```
 
-`AGENTS.md` may sit beside `profile.yaml` and provide profile-specific instructions. `assets` lists additional files made available to profile commands. Asset paths are relative to the profile directory and MUST remain inside the Marketplace source.
+`assets` lists additional files made available to profile commands. Asset paths are relative to the profile directory and MUST remain inside the Marketplace source.
 
 `aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, and a `command`. A hook may include a `matcher` when the selected agent event supports one and a `commandWindows` alternative for Windows environments. AI event and Git event names follow the corresponding host interfaces; implementations may support a documented subset. Hook commands execute with the permissions of the implementing process and should be treated as executable code from the Marketplace.
 
 `commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Rules of a profile apply when the profile applies: always for a `forced` profile, and for an `optional` profile when the project selects it at the repository root. An `allow` rule from an optional profile additionally needs the project's recorded approval, as hooks do; `deny` and `ask` rules apply without it. Like hook commands, rules from a Marketplace are not a security boundary.
 
-## Agent defaults
+## Profile files by agent
 
-An opted-in Marketplace may provide per-agent defaults at `.agentenv/agents/<agent-id>/`. The conventional Codex file is `config.toml`; the conventional Claude Code file is `settings.json`. These files describe native settings for the named agent. Project agent settings take precedence over Marketplace defaults. Implementations SHOULD document how they order Marketplace defaults and expand placeholders. See the [project files by agent](PROJECT-CONFIGURATION.md#project-files-by-agent).
+Each profile MAY provide agent-specific files under `agents/<agent-id>/` beside `profile.yaml`. Codex uses `AGENTS.md` and `config.toml`; Claude Code uses `CLAUDE.md` and `settings.json`. Instruction files contribute to the matching agent's generated instructions at the selected scope. A profile's settings apply only when the profile is forced or selected at the project root, since the managed agent home is shared across paths. Implementations SHOULD report settings skipped for path-only selections.
+
+Apply root profile settings in Marketplace declaration order and profile catalog order, then merge project settings with highest precedence. JSON objects and TOML tables merge recursively. Arrays and scalars replace matching values. Expand the same project-directory placeholders used by project agent settings. See the [project files by agent](PROJECT-CONFIGURATION.md#project-files-by-agent).
+
+Move former Marketplace-wide `.agentenv/agents/<agent-id>/` files into the profiles that should provide them. A former `AGENTS.md` beside `profile.yaml` becomes `agents/codex/AGENTS.md` or `agents/claude-code/CLAUDE.md` as appropriate. Marketplace-wide agent defaults and shared profile snippets are no longer part of this contract.
 
 ## Project selections
 
