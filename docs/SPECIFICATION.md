@@ -28,6 +28,8 @@ A Marketplace is an explicitly declared source. Its catalog can describe profile
 
 Profile instructions and descriptions express conventions for an agent. Hook commands can run checks at supported agent or version-control events. Command rules declared in the project or in profiles ask each agent to allow, confirm, or block shell commands; the framework resolves them by the most restrictive decision and leaves matching to the agent. None of instructions, hooks, or command rules alone guarantee that a project is compliant or create a security boundary. Implementations and teams remain responsible for native trust prompts, process isolation, repository protections, and operating-system permissions.
 
+Project-enabled hooks SHALL be configured for each applicable harness using its native format and trust mechanism. The framework aims for equivalent behavior and, where supported, identical hook configuration across harnesses. Implementations SHALL report native limitations that prevent an enabled hook from running.
+
 ## Portability and implementation boundaries
 
 Project manifests use relative paths for repository subdirectories and source references for external content. Machine-specific checkout paths, credentials, and transient execution state are not part of the portable manifest. Implementations may maintain private selection or reconciliation state, but SHALL keep it distinct from the project manifest and public code repository.

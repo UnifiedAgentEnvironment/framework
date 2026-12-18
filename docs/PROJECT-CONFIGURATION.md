@@ -56,7 +56,24 @@ The project may provide files under `.agentenv/agents/<agent-id>/`. The director
 
 A present base instruction file MUST lead the corresponding generated root file when that agent is configured. The root file also incorporates applicable profile guidance and generated instructions. A Claude template can include `@AGENTS.md` to import the generated root instructions explicitly. For a configured project path, the same native instruction filenames may be supplied in `.agentenv/agents/<agent-id>/paths/<project-path>/`. The template starts the corresponding generated file in that checkout directory. For example, `.agentenv/agents/codex/paths/frontend/AGENTS.md` provides the base for `frontend/AGENTS.md` in the checkout.
 
-Each apply MUST merge present project settings files into the corresponding managed homes, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
+Each apply MUST merge present project settings files into the corresponding managed homes, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
+
+## Agent hook configuration
+
+The project's recorded hook selections determine which optional Marketplace hooks are enabled. Hooks of forced profiles are enabled when the profile applies. Implementations MUST resolve the applicable hooks for each configured agent, respecting the hook's agent filter and project scope. A project selection is the approval to configure the hook. Implementations MUST render every enabled, supported hook in the agent's native format so that the managed environment starts with those hooks configured without a second per-hook approval from the user.
+
+Implementations MUST aim for the same hook behavior across all configured harnesses. Use the same event, matcher, command, scope and ordering wherever the native interfaces support them. The native files and approval mechanisms may differ. Report unsupported events, matchers or trust requirements and any setting that prevents an enabled hook from running. Implementations MUST NOT silently treat an unavailable hook as active.
+
+For example, Codex uses native hook definitions and matching hook trust state. Claude Code uses the `hooks` section of `settings.json` and has no documented per-hook trust hash. Claude's workspace trust and managed policy still apply. An interactive workspace trust dialog may be required, and headless sessions have different trust behavior. Implementations MUST NOT fabricate native trust fields or mark a workspace trusted on the user's behalf. If the native host cannot run an enabled hook, report the reason before presenting the environment as ready.
+
+| Harness | Native hook configuration | Managed start |
+| --- | --- | --- |
+| Codex | `.codex/hooks.json` and matching `hooks.state` entries in `.codex/config.toml` | Supply matching state through a supported user or session layer when the Codex version ignores project-layer trust. |
+| Claude Code | `hooks` in `.claude/settings.json` | Include the same enabled hooks in the managed Claude home's `settings.json` when the launch loads only user settings. |
+
+These are equivalent project selections expressed in each harness's native format. A native trust requirement can still apply to the workspace itself. Implementations SHOULD identify the supported harness versions and verify the effective configuration for those versions.
+
+Reconcile only generated hook entries and preserve unrelated native settings and hooks. Remove entries no longer enabled, detect conflicting edits, and make repeated application idempotent. Runtime state and machine-specific native keys stay local.
 
 ## Command rules
 
