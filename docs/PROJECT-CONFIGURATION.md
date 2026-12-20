@@ -41,7 +41,9 @@ The portable configuration SHOULD be version-controlled and shared with project 
 | `dual` | `config` | Separate code checkout | Config directory |
 | `dual` | `code` | Separate code checkout | Code checkout |
 
-The defaults are `projectLayout: dual` and, for Dual Repository, `specificationLocation: config`. For Single Repository the config and target refer to the same canonical checkout. Omit `project.repository` and `specificationLocation` in that layout. Dual Repository requires `project.repository`. All OpenSpec or Spec Kit, Arc42, and ADR paths are relative to the specification root shown above.
+The defaults are `projectLayout: dual` and, for Dual Repository, `specificationLocation: config`. For Single Repository the config and target refer to the same canonical directory. Omit `project.repository` and `specificationLocation` in that layout. Dual Repository requires `project.repository`. All OpenSpec or Spec Kit, Arc42, and ADR paths are relative to the specification root shown above.
+
+Single Repository and Dual Repository with a local source can use directories without Git. Implementations SHOULD apply the supported configuration and report Git-only operations they skip, including local exclusions and Git hook installation.
 
 Layout is a one-time project choice. A team changing between Single and Dual handles repository consolidation and Git history itself. Within Dual Repository, changing the specification location relocates the configured specification and documentation trees. Implementations that provide relocation SHOULD preview the move, check both checkouts, and preserve claims on existing files and Git exclusions. The location controls file placement.
 
@@ -202,7 +204,7 @@ project:
 
 | Field | Meaning |
 | --- | --- |
-| `kind`, `apiVersion` | Manifest kind and versioned schema identifier. |
+| `apiVersion` | Versioned schema identifier, `uae@v2`. |
 | `id`, `name`, `version` | Stable project identity, display name, and manifest version. |
 | `projectLayout` | `single` or `dual`. Defaults to `dual`. |
 | `specificationLocation` | `config` or `code` in Dual Repository. Defaults to `config`. |

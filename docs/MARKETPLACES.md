@@ -29,7 +29,7 @@ The catalog declares the Marketplace's stable ID and display name, plus profiles
 
 Rename an existing `.agentenv/config.yaml` catalog to `.agentenv/marketplace.yaml`. The former filename is no longer part of the contract.
 
-The catalog is YAML. `apiVersion` identifies the schema; `id` is the Marketplace's stable identifier; optional `name` is its display name and defaults to `id`; and `profiles` is an ordered list of profile declarations. Each declaration has an `id` and a path to its `profile.yaml`.
+The catalog is YAML. `apiVersion` identifies the schema. `id` is the Marketplace's stable identifier, and optional `name` is its display name and defaults to `id`. `profiles` is an ordered list. A declaration may be an ID alone, which resolves to `profiles/<id>/profile.yaml`, or an object with `id` and an explicit `path`.
 
 ```yaml
 apiVersion: uae@v2
@@ -38,15 +38,16 @@ name: Team Marketplace
 profiles:
   - id: baseline
     path: profiles/baseline/profile.yaml
-  - id: frontend
-    path: profiles/frontend/profile.yaml
+  - frontend
 ```
 
-The profile declaration ID identifies the profile directory and MUST match the `id` in the referenced profile file. Implementations SHOULD reject duplicate IDs and paths that escape the Marketplace source.
+The profile declaration ID MUST match the `id` in the referenced profile file. Implementations MUST reject duplicate declarations and relative paths containing parent traversal. A resolved catalog entry or asset MUST remain inside the Marketplace source.
+
+A Marketplace can provide only native plugin material. Without `.agentenv/marketplace.yaml`, there are no AgentEnv profiles to load. Implementations SHOULD skip catalog discovery and report the omission in diagnostics when profile loading is requested. Native plugin integration remains available for that source.
 
 ## Profile file: `profile.yaml`
 
-Each profile file is YAML with `apiVersion: uae@v2`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` is a string classification label; consumers may use it as the displayed category. `activation` is `optional` or `forced`:
+Each profile file is YAML with `apiVersion: uae@v2`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` accepts a string or a list of strings for classification. `activation` is `optional` or `forced`:
 
 - `forced` means the profile applies whenever a project declares the Marketplace.
 - `optional` means the project selects it globally or for a configured project path.
@@ -67,6 +68,7 @@ aiHooks:
     commandWindows: .\scripts\session-start.ps1
   - id: frontend-before-edit
     event: PreToolUse
+    agents: [codex, claude-code]
     matcher: '.*'
     command: ./scripts/check-edit.sh
 gitHooks:
@@ -82,7 +84,7 @@ commandRules:
 
 `assets` lists additional files made available to profile commands. Asset paths are relative to the profile directory and MUST remain inside the Marketplace source.
 
-`aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, and a `command`. A hook may include a `matcher` when the selected agent event supports one and a `commandWindows` alternative for Windows environments. AI event and Git event names follow the corresponding host interfaces; implementations may support a documented subset. Hook commands execute with the permissions of the implementing process and should be treated as executable code from the Marketplace.
+`aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, a `command`, and an optional `commandWindows` alternative. Only AI hooks accept a `matcher` for supported events and an `agents` filter. An omitted or empty hook filter covers all applicable agents. Hook IDs are unique within each type. AI event and Git event names follow the corresponding host interfaces. Implementations may support a documented subset. Hook commands execute with the permissions of the implementing process.
 
 Project selections approve optional hooks by ID and scope. Hooks of forced profiles apply with the profile. Implementations MUST resolve the same effective hook set for each configured agent, subject to agent filters and native event support, and generate the corresponding native configuration. See [Agent hook configuration](PROJECT-CONFIGURATION.md#agent-hook-configuration) for approval, reconciliation and cross-harness consistency.
 
@@ -98,6 +100,6 @@ Move former Marketplace-wide `.agentenv/agents/<agent-id>/` files into the profi
 
 ## Project selections
 
-Project manifests refer to a profile by `profile-id@marketplace-name`. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file records approved hook IDs and approvals for `allow` command rules from optional profiles. Implementations define the file's schema and lifecycle. Path-only selections do not apply command rules.
+Project manifests refer to a profile by `profile-id@marketplace-name`. The Marketplace name for this reference is derived from the configured source. For example, `frontend@team-marketplace` selects `frontend` from `example/team-marketplace`. The catalog's display name is independent of this reference. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file records approved hook IDs and approvals for `allow` command rules from optional profiles. Implementations define the file's schema and lifecycle. Path-only selections do not apply command rules.
 
 The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, native defaults, and plugin material.
