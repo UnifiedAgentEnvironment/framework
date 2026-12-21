@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Teams need to manage an AI agent's configuration and project knowledge alongside application code. This framework connects the configuration to a shared or separate code checkout and provisions each developer's local workspace with the same agent environment. Agent instructions live with the configuration. In a separate-repository setup, teams choose which checkout owns the specifications and architecture decisions.
+Teams need to manage an AI agent's configuration and project knowledge alongside application code. This framework connects the configuration to a shared or separate code checkout and provisions each developer's local workspace with the same agent environment. Shared agent instructions live with the configuration. In a separate-repository setup, teams choose which checkout owns the specifications and architecture decisions.
 
 Unified agent environment defines portable, tool-neutral contracts for connecting a private project configuration, reusable marketplace sources, and a code repository to agent harnesses. It describes the shared data model; implementations provide their own user experience and workspace lifecycle.
 

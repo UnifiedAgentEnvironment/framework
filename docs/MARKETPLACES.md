@@ -2,7 +2,7 @@
 
 ## Marketplace contents
 
-A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs and related files. Agent instructions and settings belong to individual profiles. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
+A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs and related files. Shared instructions and native settings belong to individual profiles. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
 
 ```text
 marketplace/
@@ -12,13 +12,10 @@ marketplace/
 │       ├── baseline/profile.yaml
 │       └── frontend/
 │           ├── profile.yaml
+│           ├── instructions.md
 │           └── agents/
-│               ├── codex/
-│               │   ├── AGENTS.md
-│               │   └── config.toml
-│               └── claude-code/
-│                   ├── CLAUDE.md
-│                   └── settings.json
+│               ├── codex/config.toml
+│               └── claude-code/settings.json
 ├── plugins/                   # optional native plugin contents
 └── skills/                    # optional skill contents
 ```
@@ -92,13 +89,30 @@ Project selections approve hooks by ID and scope for every profile. Config defau
 
 `commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Every decision and scope requires a saved matching selection. Config initially selects eligible rules for trusted sources and leaves untrusted sources unselected. Rules selected for a path are registered at project root and apply project-wide. Like hook commands, rules from a Marketplace are not a security boundary.
 
-## Profile files by agent
+## Shared instructions and profile files by agent
 
-Each profile MAY provide agent-specific files under `agents/<agent-id>/` beside `profile.yaml`. Codex uses `AGENTS.md` and `config.toml`; Claude Code uses `CLAUDE.md` and `settings.json`. Instruction files contribute to the matching agent's generated instructions at the selected scope. A profile's settings apply only when the profile is active at the project root, since the managed agent home is shared across paths. Implementations SHOULD report settings skipped for path-only selections.
+A profile MAY provide `instructions.md` beside `profile.yaml`. Its text
+contributes once to the shared AGENTS.md at the selected scope and is visible
+to all agents using that scope. Agent filters continue to govern native
+settings and other agent-specific features. Review any previously
+agent-filtered instruction text before migrating it.
 
-Apply root profile settings in Marketplace declaration order and profile catalog order, then merge project settings with highest precedence. JSON objects and TOML tables merge recursively. Arrays and scalars replace matching values. Expand the same project-directory placeholders used by project agent settings. See the [project files by agent](PROJECT-CONFIGURATION.md#project-files-by-agent).
+Native settings remain in `agents/codex/config.toml` and
+`agents/claude-code/settings.json`. A profile's settings apply only when the
+profile is active at the project root, since the managed agent home is shared
+across paths. Implementations SHOULD report settings skipped for path-only
+selections.
 
-Move former Marketplace-wide `.agentenv/agents/<agent-id>/` files into the profiles that should provide them. A former `AGENTS.md` beside `profile.yaml` becomes `agents/codex/AGENTS.md` or `agents/claude-code/CLAUDE.md` as appropriate. Marketplace-wide agent defaults and shared profile snippets are no longer part of this contract.
+Apply root profile settings in Marketplace declaration order and profile
+catalog order, then merge project settings with highest precedence. JSON
+objects and TOML tables merge recursively. Arrays and scalars replace
+matching values. Expand the same project-directory placeholders used by
+project agent settings. See [project files by agent](PROJECT-CONFIGURATION.md#shared-instructions-and-project-files-by-agent).
+
+Move legacy `agents/codex/AGENTS.md` and `agents/claude-code/CLAUDE.md` to
+the shared `instructions.md` after reviewing differences. Remove obsolete
+import-only files after review. Marketplace-wide agent defaults remain
+unsupported.
 
 ## Project selections
 

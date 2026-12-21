@@ -9,17 +9,12 @@ project-config/
 ├── .agentenv/
 │   ├── project.yaml
 │   ├── selections.yaml       # profile, hook and command-rule choices
-│   └── agents/               # optional project files by manifest agent ID
-│       ├── codex/
-│       │   ├── AGENTS.md
-│       │   ├── config.toml
-│       │   └── paths/
-│       │       └── frontend/AGENTS.md
-│       └── claude-code/
-│           ├── CLAUDE.md
-│           ├── settings.json
-│           └── paths/
-│               └── frontend/CLAUDE.md
+│   └── agents/
+│       ├── AGENTS.md            # shared instructions
+│       ├── paths/
+│       │   └── frontend/AGENTS.md
+│       ├── codex/config.toml
+│       └── claude-code/settings.json
 ├── .agents/                  # local agent runtime data, excluded from Git
 │   ├── codex/
 │   └── claude/
@@ -41,22 +36,36 @@ The portable configuration SHOULD be version-controlled and shared with project 
 | `dual` | `config` | Separate code checkout | Config directory |
 | `dual` | `code` | Separate code checkout | Code checkout |
 
-The defaults are `projectLayout: dual` and, for Dual Repository, `specificationLocation: config`. For Single Repository the config and target refer to the same canonical directory. Omit `project.repository` and `specificationLocation` in that layout. Dual Repository requires `project.repository`. All OpenSpec or Spec Kit, Arc42, and ADR paths are relative to the specification root shown above.
+The defaults are `projectLayout: dual` and, for Dual Repository, `specificationLocation: config`. For Single Repository the config and target refer to the same canonical directory. Omit `project.repository` and `specificationLocation` in that layout. Dual Repository requires `project.repository`. All OpenSpec or Spec Kit, Arc42, ADR, and Project paths are relative to the specification root shown above.
 
 Single Repository and Dual Repository with a local source can use directories without Git. Implementations SHOULD apply the supported configuration and report Git-only operations they skip, including local exclusions and Git hook installation.
 
 Layout is a one-time project choice. A team changing between Single and Dual handles repository consolidation and Git history itself. Within Dual Repository, changing the specification location relocates the configured specification and documentation trees. Implementations that provide relocation SHOULD preview the move, check both checkouts, and preserve claims on existing files and Git exclusions. The location controls file placement.
 
-## Project files by agent
+## Shared instructions and project files by agent
 
-The project may provide files under `.agentenv/agents/<agent-id>/`. The directory name matches the ID in the manifest, and each agent defines its own native filenames.
+The optional `.agentenv/agents/AGENTS.md` is the shared project instruction
+template. Scoped templates live under
+`.agentenv/agents/paths/<project-path>/AGENTS.md`. Apply generates one
+`AGENTS.md` per scope from the shared template, selected profile guidance,
+documentation references and skill rules, including when only Claude Code
+is enabled. Claude Code must support reading AGENTS.md directly. Its
+built-in reader requires version 2.1.277 or later, or 2.1.281 or later in
+some environments. Existing CLAUDE.md or CLAUDE.local.md files and native
+settings can affect discovery. AgentEnv does not generate CLAUDE.md.
 
-| Agent ID | Base instructions in the target checkout root | Settings in the managed agent home |
-| --- | --- | --- |
-| `codex` | `AGENTS.md` | `config.toml` |
-| `claude-code` | `CLAUDE.md` | `settings.json` |
+Native settings remain under `.agentenv/agents/<agent-id>/`.
+Codex uses `config.toml` and Claude Code uses `settings.json`. Move old
+agent-specific instruction files to the shared template after reviewing
+differences. An import-only Claude file contains no independent guidance.
+Preserve project-owned files when migrating.
 
-A present base instruction file MUST lead the corresponding generated root file when that agent is configured. The root file also incorporates applicable profile guidance and generated instructions. A Claude template can include `@AGENTS.md` to import the generated root instructions explicitly. For a configured project path, the same native instruction filenames may be supplied in `.agentenv/agents/<agent-id>/paths/<project-path>/`. The template starts the corresponding generated file in that checkout directory. For example, `.agentenv/agents/codex/paths/frontend/AGENTS.md` provides the base for `frontend/AGENTS.md` in the checkout.
+Documentation entries `arc42`, `adr` and `project` have an enablement
+value and a path relative to the specification root. Project defaults to
+enabled at `docs/project`, including for existing manifests without an
+entry. It follows the same directory and link rules as Arc42 and ADR.
+Set `project: false` to disable it.
+The former `custom` entry is accepted on read and is saved as `project`.
 
 Each apply MUST merge present project settings files into the corresponding managed homes, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
 
@@ -162,6 +171,8 @@ specification:
     path: docs/arc42
   - adr: true
     path: docs/adr
+  - project: true
+    path: docs/project
   - spec-driven: true
     framework: openspec
 
