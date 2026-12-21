@@ -49,8 +49,10 @@ A Marketplace can provide only native plugin material. Without `.agentenv/market
 
 Each profile file is YAML with `apiVersion: uae@v2`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` accepts a string or a list of strings for classification. `activation` is `optional` or `forced`:
 
-- `forced` means the profile applies whenever a project declares the Marketplace.
-- `optional` means the project selects it globally or for a configured project path.
+- `forced` activates the profile at root when the configured Marketplace has both `agentenv: true` and `trusted: true`. An untrusted source's forced profile requires explicit selection.
+- `optional` requires project selection globally or for a configured project path.
+
+Both Marketplace flags default to false and are independent of native plugin registration. Trust applies to the configured source and revision. Changing its source, ref, or sparse selection in the editor clears trust and source-bound selections.
 
 ```yaml
 apiVersion: uae@v2
@@ -86,13 +88,13 @@ commandRules:
 
 `aiHooks` and `gitHooks` are optional lists. Each hook has a stable `id`, an event name, a `command`, and an optional `commandWindows` alternative. Only AI hooks accept a `matcher` for supported events and an `agents` filter. An omitted or empty hook filter covers all applicable agents. Hook IDs are unique within each type. AI event and Git event names follow the corresponding host interfaces. Implementations may support a documented subset. Hook commands execute with the permissions of the implementing process.
 
-Project selections approve optional hooks by ID and scope. Hooks of forced profiles apply with the profile. Implementations MUST resolve the same effective hook set for each configured agent, subject to agent filters and native event support, and generate the corresponding native configuration. See [Agent hook configuration](PROJECT-CONFIGURATION.md#agent-hook-configuration) for approval, reconciliation and cross-harness consistency.
+Project selections approve hooks by ID and scope for every profile. Config defaults eligible hooks to selected for trusted sources and unselected for untrusted sources. Apply uses saved choices. Removing trust invalidates trust-generated selections, while explicit choices remain eligible for explicitly active profiles. Implementations MUST resolve the same effective hook set for each configured agent, subject to agent filters and native event support, and generate the corresponding native configuration. See [Agent hook configuration](PROJECT-CONFIGURATION.md#agent-hook-configuration) for approval, reconciliation and cross-harness consistency.
 
-`commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Rules of a profile apply when the profile applies: always for a `forced` profile, and for an `optional` profile when the project selects it at the repository root. An `allow` rule from an optional profile additionally needs the project's recorded approval, as hooks do; `deny` and `ask` rules apply without it. Like hook commands, rules from a Marketplace are not a security boundary.
+`commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Every decision and scope requires a saved matching selection. Config initially selects eligible rules for trusted sources and leaves untrusted sources unselected. Rules selected for a path are registered at project root and apply project-wide. Like hook commands, rules from a Marketplace are not a security boundary.
 
 ## Profile files by agent
 
-Each profile MAY provide agent-specific files under `agents/<agent-id>/` beside `profile.yaml`. Codex uses `AGENTS.md` and `config.toml`; Claude Code uses `CLAUDE.md` and `settings.json`. Instruction files contribute to the matching agent's generated instructions at the selected scope. A profile's settings apply only when the profile is forced or selected at the project root, since the managed agent home is shared across paths. Implementations SHOULD report settings skipped for path-only selections.
+Each profile MAY provide agent-specific files under `agents/<agent-id>/` beside `profile.yaml`. Codex uses `AGENTS.md` and `config.toml`; Claude Code uses `CLAUDE.md` and `settings.json`. Instruction files contribute to the matching agent's generated instructions at the selected scope. A profile's settings apply only when the profile is active at the project root, since the managed agent home is shared across paths. Implementations SHOULD report settings skipped for path-only selections.
 
 Apply root profile settings in Marketplace declaration order and profile catalog order, then merge project settings with highest precedence. JSON objects and TOML tables merge recursively. Arrays and scalars replace matching values. Expand the same project-directory placeholders used by project agent settings. See the [project files by agent](PROJECT-CONFIGURATION.md#project-files-by-agent).
 
@@ -100,6 +102,9 @@ Move former Marketplace-wide `.agentenv/agents/<agent-id>/` files into the profi
 
 ## Project selections
 
-Project manifests refer to a profile by `profile-id@marketplace-name`. The Marketplace name for this reference is derived from the configured source. For example, `frontend@team-marketplace` selects `frontend` from `example/team-marketplace`. The catalog's display name is independent of this reference. A project may select an optional profile at the repository root or under a configured path. Root selections are inherited by child paths. A separate private selection file records approved hook IDs and approvals for `allow` command rules from optional profiles. Implementations define the file's schema and lifecycle. Path-only selections do not apply command rules.
+Project manifests refer to a profile by `profile-id@marketplace-name`. The Marketplace name for this reference is derived from the configured source. For example, `frontend@team-marketplace` selects `frontend` from `example/team-marketplace`. The catalog's display name is independent of this reference. A project may select a profile at the repository root or under a configured path. Root selections are inherited by child paths.
 
+A private selection file records hook IDs and full command-rule snapshots by source, profile, and scope. Implementations define the file's schema and lifecycle. Config records explicit choices and deselections separately from trust-generated defaults. Apply uses saved choices and current trust without prompting. A changed rule requires a matching snapshot. New items take effect after Config saves them. Existing recorded choices without origin metadata remain explicit.
+
+AI hooks selected for a path are registered at project root and run within that path's invocation or process scope. Git hooks are selectable at root only. Native plugin registration and native settings may independently enable hooks or permissions and require their own review.
 The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, native defaults, and plugin material.

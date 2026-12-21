@@ -8,7 +8,7 @@ The configuration directory stores portable project settings and agent guidance.
 project-config/
 ├── .agentenv/
 │   ├── project.yaml
-│   ├── selections.yaml       # optional profile and hook choices
+│   ├── selections.yaml       # profile, hook and command-rule choices
 │   └── agents/               # optional project files by manifest agent ID
 │       ├── codex/
 │       │   ├── AGENTS.md
@@ -62,7 +62,9 @@ Each apply MUST merge present project settings files into the corresponding mana
 
 ## Agent hook configuration
 
-The project's recorded hook selections determine which optional Marketplace hooks are enabled. Hooks of forced profiles are enabled when the profile applies. Implementations MUST resolve the applicable hooks for each configured agent, respecting the hook's agent filter and project scope. A project selection is the approval to configure the hook. Implementations MUST render every enabled, supported hook in the agent's native format so that the managed environment starts with those hooks configured without a second per-hook approval from the user.
+The project's recorded selections determine which Marketplace hooks are enabled. The editor defaults eligible items to selected for trusted sources and unselected for untrusted sources. Implementations MUST save explicit selections and deselections separately from trust-generated defaults. Apply MUST use saved choices and current trust. Removing trust invalidates automatic choices and leaves explicit choices eligible for explicitly active profiles. Implementations MUST resolve applicable hooks for each configured agent, respecting the hook's agent filter and project scope. A project selection authorizes configuration of the hook for applicable agents.
+
+AI hooks selected for a path are registered at project root and run within the selected invocation or process scope. Git hooks are selectable only at root. Native settings and plugins can independently configure hooks and permissions and require separate review.
 
 Implementations MUST aim for the same hook behavior across all configured harnesses. Use the same event, matcher, command, scope and ordering wherever the native interfaces support them. The native files and approval mechanisms may differ. Report unsupported events, matchers or trust requirements and any setting that prevents an enabled hook from running. Implementations MUST NOT silently treat an unavailable hook as active.
 
@@ -114,11 +116,9 @@ Implementations that support this field MUST reject invalid or unknown rule fiel
 
 ### Scope and resolution
 
-Command rules are valid at the project root and in profiles. Because all project paths share one agent home, `project.paths[].commandRules` is reserved: implementations MUST reject it in this version. They MUST NOT apply the rules of an optional profile that is selected only for a project path, and SHOULD report that. Rules of forced profiles and of root-selected optional profiles apply to the whole project.
+Command rules are declared at the project root and in profiles. `project.paths[].commandRules` is reserved and MUST be rejected in this version. Rules selected from a path profile are registered at project root and apply project-wide. Implementations SHOULD report this scope when resolving the rules.
 
-Implementations collect the rules of the project and of every applicable profile, merge duplicates, and resolve a conflict between decisions for the same command by the most restrictive one: `deny` over `ask` over `allow`. Source order has no effect, and no source can lift a restriction declared by another.
-
-An `allow` rule from an optional profile grants capability that the project did not write itself. Implementations MUST NOT apply it without a recorded approval, which they store together with the approved hooks of that profile in `.agentenv/selections.yaml` (the schema is implementation-defined). They SHOULD report each skipped rule. `deny` and `ask` rules apply without approval because they only restrict. `allow` rules from `project.yaml` and from forced profiles apply directly.
+Implementations collect project rules and eligible saved profile rules, merge duplicates, and resolve conflicts for the same prefix by the most restrictive decision, `deny` over `ask` over `allow`. Source order has no effect. Every profile rule decision requires a saved snapshot matching the source, profile, scope, normalized tokens, decision, agents, and justification. A changed or missing snapshot does not select the rule. Project rules apply directly. An unselected profile rule does not suppress a matching project rule.
 
 ### Rendering
 
@@ -169,6 +169,7 @@ marketplaces:
   - type: github
     source: example-org/team-marketplace
     agentenv: true
+    trusted: true
     plugins: true
     artefacts: [agents, plugins, mcp, skills]
 
@@ -233,7 +234,11 @@ Git sources may select a branch, tag, or commit using `ref` or a revision suffix
 
 A standalone skill declaration has `type`, `source`, and `name`, where `name` matches the skill's `SKILL.md` frontmatter. A plugin declaration has an `id` of `plugin@marketplace`; optional agent lists restrict its applicability.
 
-The `agentenv: true` Marketplace field opts that source into the `.agentenv` catalog extension described in the [Marketplace contract](MARKETPLACES.md). `plugins` controls native plugin registration. `artefacts` is a list of catalog kinds such as `agents`, `plugins`, `mcp`, and `skills`; implementations may use these classifications to filter or display Marketplace contents. An optional `agents` list limits a Marketplace or plugin declaration to the named agent IDs.
+Marketplace `agentenv` and `trusted` are independent booleans, both defaulting to false. `agentenv: true` opts the source into the catalog extension described in the [Marketplace contract](MARKETPLACES.md). `trusted: true` permits automatic activation of forced profiles at root and supplies selected item defaults in Config. Trust has no effect while AgentEnv is disabled. Untrusted forced profiles require explicit project selection. Optional profiles always require selection.
+
+`plugins` controls native plugin registration independently and defaults to true. `artefacts` is a list of catalog kinds such as `agents`, `plugins`, `mcp`, and `skills`. An optional `agents` list limits a Marketplace or plugin declaration to the named agent IDs.
+
+Teams migrating from implicit forced profiles should review each source, explicitly enable AgentEnv, and set trust only for approved sources. Review and save hook and rule choices in Config. Native settings and plugins have independent effects and should be reviewed separately.
 
 ## Example
 

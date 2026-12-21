@@ -18,7 +18,7 @@ Unified agent environment defines portable, tool-neutral contracts for connectin
 | Marketplace | Reusable profile catalogs, policy hooks, optional native plugins, skills, and profile-specific agent files. |
 | Project repository | Application code, tests, and project-owned files. |
 
-The project configuration and code can share one repository or use separate repositories. In the latter case the project chooses the specification root. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Forced profiles apply when their marketplace is declared; optional profiles are selected by the project.
+The project configuration and code can share one repository or use separate repositories. In the latter case the project chooses the specification root. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Trusted, AgentEnv-enabled Marketplaces can activate forced profiles at root. Other profiles and their items require project selection.
 
 ## Framework contracts
 
