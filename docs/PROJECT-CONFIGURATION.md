@@ -15,7 +15,7 @@ project-config/
 │       │   └── frontend/AGENTS.md
 │       ├── codex/config.toml
 │       └── claude-code/settings.json
-├── .agents/                  # local agent runtime data, excluded from Git
+├── .agenthome/                # local agent runtime data, excluded from Git
 │   ├── codex/
 │   └── claude/
 ├── skills/
@@ -133,7 +133,7 @@ Implementations collect project rules and eligible saved profile rules, merge du
 
 Implementations render the resolved rules on every apply, after Marketplace defaults and project settings have been merged, and write them into the managed agent homes:
 
-- **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the home's `settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local runtime state under `.agents/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
+- **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the home's `settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local runtime state under `.agenthome/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
 - **Codex**: implementations generate `rules/agentenv-managed.rules` in the managed Codex home and rewrite it completely on every apply. The file MUST begin with a generated, do-not-edit notice. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself. Codex rules are experimental and govern requests to run outside the sandbox.
 
 An agent that is not configured in the manifest receives nothing. If a rule cannot be rendered for an agent with the same meaning, implementations MUST report that instead of approximating it.
@@ -142,9 +142,24 @@ Command rules are not a security boundary. Each agent matches rules against the 
 
 ## Agent runtime data
 
-Implementations MUST store project-scoped agent homes under `<config-dir>/.agents/<agent>/`, keyed by the native launch name, such as `codex` or `claude`. Starts from the code root and its configured paths share the same home for an agent. The project configuration directory is the namespace for this data, so its runtime data can be archived with the directory.
+Implementations MUST store project-scoped agent homes under `<config-dir>/.agenthome/<agent>/`, keyed by the native launch name, such as `codex` or `claude`. Starts from the code root and its configured paths share the same home for an agent. The project configuration directory is the namespace for this data, so its runtime data can be archived with the directory.
 
-The `.agents/` tree is local to the checkout. For a Git configuration repository, implementations MUST exclude it through Git's local `info/exclude`. A directory archive that includes hidden files can capture the runtime data along with the portable configuration.
+The `.agenthome/` tree is local to the checkout. For a Git configuration repository, implementations MUST exclude it through Git's local `info/exclude`. A directory archive that includes hidden files can capture the runtime data along with the portable configuration.
+
+Implementations do not migrate previous homes under `.agents/<agent>/`.
+Native `.agents/skills/` and Marketplace metadata remain untouched. Preserve
+Git exclusions without recorded ownership. Detect tracked content and unsafe
+paths in the managed home before writing.
+
+Apply reconciles project-wide plugins per agent using native installation
+and removal commands. Reordering declarations has no effect. Removing a
+declaration or disabling an agent removes only owned installations. A
+compatible constraint change updates the record; an incompatible version
+requires a verified native update or reinstall. Preserve unrelated plugins
+and user data. Marketplace replacements retire owned plugins first and
+register the new source before reinstalling them. Report ambiguous ownership
+and interrupted operations for review. Preview and diagnostics remain
+read-only.
 
 ## `.agentenv/project.yaml`
 
