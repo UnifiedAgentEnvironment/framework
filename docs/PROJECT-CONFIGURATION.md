@@ -69,6 +69,47 @@ The former `custom` entry is accepted on read and is saved as `project`.
 
 Each apply MUST merge present project settings files into the corresponding managed homes, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
 
+## Repository path placeholders
+
+Use the following literal placeholders in managed Markdown (`.md`), JSON
+(`.json`) and TOML (`.toml`) templates, including shared instructions and
+native agent settings.
+
+| Placeholder | Value at Apply |
+| --- | --- |
+| `<AGENTENV_CONFIG_PATH>` | Canonical absolute path to the configuration repository. |
+| `<AGENTENV_CODE_PATH>` | Canonical absolute path to the code repository. |
+
+In Single Repository both placeholders resolve to the same directory. In Dual
+Repository each resolves to its own checkout on the current machine. This lets
+teams share templates without committing machine-specific paths.
+
+Apply replaces every occurrence in the managed output, including JSON and TOML
+keys and string values. Paths are escaped for the output format on Windows,
+macOS and Linux. Source templates remain unchanged. A dry run compares the
+same rendered content without writing it. These literal placeholders do not
+expand other placeholders or environment variables such as `$HOME`.
+
+For example, a shared `AGENTS.md` template can say
+`Read the project context in <AGENTENV_CONFIG_PATH> and work in <AGENTENV_CODE_PATH>.`
+Native settings can use the same placeholders as values or keys.
+
+```json
+{
+  "permissions": {
+    "additionalDirectories": ["<AGENTENV_CONFIG_PATH>"]
+  }
+}
+```
+
+```toml
+[projects."<AGENTENV_CODE_PATH>"]
+trust_level = "trusted"
+```
+
+The examples are template content. The generated settings contain the resolved
+paths. Project settings and active root-profile settings use the same expansion.
+
 ## Agent hook configuration
 
 The project's recorded selections determine which Marketplace hooks are enabled. The editor defaults eligible items to selected for trusted sources and unselected for untrusted sources. Implementations MUST save explicit selections and deselections separately from trust-generated defaults. Apply MUST use saved choices and current trust. Removing trust invalidates automatic choices and leaves explicit choices eligible for explicitly active profiles. Implementations MUST resolve applicable hooks for each configured agent, respecting the hook's agent filter and project scope. A project selection authorizes configuration of the hook for applicable agents.

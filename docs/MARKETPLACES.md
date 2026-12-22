@@ -106,8 +106,13 @@ selections.
 Apply root profile settings in Marketplace declaration order and profile
 catalog order, then merge project settings with highest precedence. JSON
 objects and TOML tables merge recursively. Arrays and scalars replace
-matching values. Expand the same project-directory placeholders used by
-project agent settings. See [project files by agent](PROJECT-CONFIGURATION.md#shared-instructions-and-project-files-by-agent).
+matching values. Profile `instructions.md`, native settings and managed
+Markdown, JSON and TOML assets may use `<AGENTENV_CONFIG_PATH>` for the
+configuration repository and `<AGENTENV_CODE_PATH>` for the code repository.
+Apply resolves these to the current machine's canonical absolute paths.
+See the [repository path placeholder contract](PROJECT-CONFIGURATION.md#repository-path-placeholders)
+for examples and escaping rules, and [project files by agent](PROJECT-CONFIGURATION.md#shared-instructions-and-project-files-by-agent)
+for project overrides.
 
 Move legacy `agents/codex/AGENTS.md` and `agents/claude-code/CLAUDE.md` to
 the shared `instructions.md` after reviewing differences. Remove obsolete

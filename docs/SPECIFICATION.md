@@ -34,4 +34,11 @@ Project-enabled hooks SHALL be configured for each applicable harness using its 
 
 Project manifests use relative paths for repository subdirectories and source references for external content. Machine-specific checkout paths, credentials, and transient execution state are not part of the portable manifest. Implementations may maintain private selection or reconciliation state, but SHALL keep it distinct from the project manifest and public code repository.
 
+Managed Markdown, JSON and TOML templates may use
+`<AGENTENV_CONFIG_PATH>` and `<AGENTENV_CODE_PATH>` to refer to the local
+configuration and code repositories. Apply resolves them to canonical absolute
+paths, which coincide in Single Repository. The
+[repository path placeholder contract](PROJECT-CONFIGURATION.md#repository-path-placeholders)
+defines escaping and source preservation.
+
 The contracts in this framework describe data shape and intended meaning. Implementations may add user interfaces and lifecycle behavior while preserving these portable contracts. An implementation-specific specification may define how those contracts are validated and applied. Implementation release numbers can advance independently of the `uae@v2` schema identifier.

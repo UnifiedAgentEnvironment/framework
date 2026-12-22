@@ -26,6 +26,11 @@ The project configuration and code can share one repository or use separate repo
 - [Marketplaces and profiles](docs/MARKETPLACES.md) describes `.agentenv/marketplace.yaml`, `profile.yaml`, hook declarations, and profile-specific agent files.
 - [Framework specification](docs/SPECIFICATION.md) describes the shared architecture, scope inheritance, portability, and implementation boundaries.
 
+Shared instructions and native settings can reference local checkouts with
+[`<AGENTENV_CONFIG_PATH>` and `<AGENTENV_CODE_PATH>`](docs/PROJECT-CONFIGURATION.md#repository-path-placeholders).
+Apply resolves them on each machine, so templates can be shared across
+Single and Dual Repository layouts.
+
 ## Examples
 
 - [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace)
