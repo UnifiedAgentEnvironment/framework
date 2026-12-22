@@ -7,6 +7,8 @@ The configuration directory stores portable project settings and agent guidance.
 ```text
 project-config/
 ├── .agentenv/
+│   ├── .homedirs/             # local native runtime data, excluded from Git
+│   ├── .states/               # local AgentEnv ownership records, excluded from Git
 │   ├── project.yaml
 │   ├── selections.yaml       # profile, hook and command-rule choices
 │   └── agents/
@@ -15,9 +17,6 @@ project-config/
 │       │   └── frontend/AGENTS.md
 │       ├── codex/config.toml
 │       └── claude-code/settings.json
-├── .agenthome/                # local agent runtime data, excluded from Git
-│   ├── codex/
-│   └── claude/
 ├── skills/
 │   └── local-skill/
 │       └── SKILL.md
@@ -67,7 +66,7 @@ entry. It follows the same directory and link rules as Arc42 and ADR.
 Set `project: false` to disable it.
 The former `custom` entry is accepted on read and is saved as `project`.
 
-Each apply MUST merge present project settings files into the corresponding managed homes, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
+Each apply MUST merge present project settings files into the target's `.codex/config.toml` and `.claude/settings.json`, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
 
 ## Repository path placeholders
 
@@ -172,10 +171,10 @@ Implementations collect project rules and eligible saved profile rules, merge du
 
 ### Rendering
 
-Implementations render the resolved rules on every apply, after Marketplace defaults and project settings have been merged, and write them into the managed agent homes:
+Implementations render the resolved rules on every apply, after Marketplace defaults and project settings have been merged, and write them into the target checkout.
 
-- **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the home's `settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local runtime state under `.agenthome/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
-- **Codex**: implementations generate `rules/agentenv-managed.rules` in the managed Codex home and rewrite it completely on every apply. The file MUST begin with a generated, do-not-edit notice. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself. Codex rules are experimental and govern requests to run outside the sandbox.
+- **Claude Code**: each rule becomes `<Tool>(<tokens> *)` in `permissions.allow`, `permissions.ask`, or `permissions.deny` of the target's `.claude/settings.json`, for example `Bash(git add *)`. `<Tool>` is `Bash` on macOS and Linux and `PowerShell` on Windows. Implementations add the entries to the existing arrays and record them in local ownership state under `.claude/.agentenv/`. On the next apply they MUST remove the entries recorded earlier before adding the current ones, so removed rules disappear and entries added by hand remain.
+- **Codex**: implementations generate `.codex/rules/agentenv-managed.rules` in the target checkout and rewrite it completely on every apply. The file MUST begin with a generated, do-not-edit notice. Each rule becomes `prefix_rule(pattern=["git", "add"], decision="allow")`, with `justification` when present. They MUST NOT write to `default.rules`, which Codex maintains itself. Codex rules are experimental and govern requests to run outside the sandbox.
 
 An agent that is not configured in the manifest receives nothing. If a rule cannot be rendered for an agent with the same meaning, implementations MUST report that instead of approximating it.
 
@@ -183,14 +182,30 @@ Command rules are not a security boundary. Each agent matches rules against the 
 
 ## Agent runtime data
 
-Implementations MUST store project-scoped agent homes under `<config-dir>/.agenthome/<agent>/`, keyed by the native launch name, such as `codex` or `claude`. Starts from the code root and its configured paths share the same home for an agent. The project configuration directory is the namespace for this data, so its runtime data can be archived with the directory.
+Implementations MUST store native runtime homes under `<config-dir>/.agentenv/.homedirs/<agent>/`, keyed by the native launch name. Starts from the code root and its configured paths share the same home for an agent. AgentEnv MUST write configured native settings and plugin registrations into the target's `.codex/` and `.claude/` directories. AgentEnv ownership records live under `<config-dir>/.agentenv/.states/` and the target agent's `.agentenv/` directory.
 
-The `.agenthome/` tree is local to the checkout. For a Git configuration repository, implementations MUST exclude it through Git's local `info/exclude`. A directory archive that includes hidden files can capture the runtime data along with the portable configuration.
+For a Git configuration repository, implementations MUST exclude `.agentenv/.homedirs/` and `.agentenv/.states/` through Git's local `info/exclude`. Implementations SHALL migrate the previous `.agenthome/` and `.agentenv-state/` directories without overwriting existing destinations and update stored native cache paths. The legacy spelling `.agentenv-states/` is also supported. During an upgrade, implementations SHALL inspect registered workspaces and obtain user consent before moving storage, migrating native settings, and reapplying configuration. Declining SHALL leave those workspaces unchanged. Newly generated target settings and ownership files SHOULD be excluded locally when they can contain machine-specific paths. Existing tracked project settings MUST be preserved and merged. An archive that includes hidden files can capture runtime data along with portable configuration.
 
-Implementations do not migrate previous homes under `.agents/<agent>/`.
-Native `.agents/skills/` and Marketplace metadata remain untouched. Preserve
-Git exclusions without recorded ownership. Detect tracked content and unsafe
-paths in the managed home before writing.
+Codex loads project settings only when the project is trusted. Options restricted to user or session scope SHALL be supplied from configured project values as session overrides. Avoid placing secrets in those values. Legacy managed-home settings SHALL be moved into the target with a backup. Implementations do not migrate previous homes under `.agents/<agent>/`. Native `.agents/skills/` and Marketplace metadata remain untouched. Preserve Git exclusions without recorded ownership and detect tracked runtime data and unsafe paths before writing.
+
+### Workspace migration during upgrades
+
+Before changing a registered workspace, implementations SHALL inspect its
+configuration directory and target, including the new runtime and state paths.
+They SHALL report conflicts and ask the user to approve migration. Declining
+leaves the workspace and its registration unchanged. Noninteractive upgrades
+SHALL leave migration for an explicit later action.
+
+After approval, implementations SHALL move legacy storage, update stored cache
+paths, migrate managed native settings into the target with backups, and
+reapply and verify the project configuration. Preserve credentials, session
+history, and unrelated native data. Existing conflicting destinations require
+review. An interrupted migration SHALL remain identifiable and be retryable.
+AgentEnv exposes `agentenv workspace migrate --dry-run` for inspection and
+`agentenv workspace migrate [CONFIG_DIR]` for later approval. The `--yes`
+option explicitly approves migration for scripts. When upgrading from a
+version with an older bundled installer, run the migration command once
+after installing the new version.
 
 Apply reconciles project-wide plugins per agent using native installation
 and removal commands. Reordering declarations has no effect. Removing a

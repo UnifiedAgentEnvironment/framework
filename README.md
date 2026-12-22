@@ -20,6 +20,12 @@ Unified agent environment defines portable, tool-neutral contracts for connectin
 
 The project configuration and code can share one repository or use separate repositories. In the latter case the project chooses the specification root. Root declarations apply throughout the repository, while declarations on configured paths extend or override them for those paths and descendants. Trusted, AgentEnv-enabled Marketplaces can activate forced profiles at root. Other profiles and their items require project selection.
 
+Agent settings are applied to the code checkout's native project directories.
+The configuration checkout holds portable templates and separate local runtime
+homes and ownership records. Upgrades review registered workspaces and require
+consent before migrating and reapplying them. See the
+[runtime storage and migration contract](docs/PROJECT-CONFIGURATION.md#agent-runtime-data).
+
 ## Framework contracts
 
 - [Project configuration](docs/PROJECT-CONFIGURATION.md) describes `.agentenv/project.yaml`, its fields, source forms, and the private configuration and agent runtime layout.

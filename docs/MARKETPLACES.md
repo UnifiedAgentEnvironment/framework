@@ -42,6 +42,11 @@ The profile declaration ID MUST match the `id` in the referenced profile file. I
 
 A Marketplace can provide only native plugin material. Without `.agentenv/marketplace.yaml`, there are no AgentEnv profiles to load. Implementations SHOULD skip catalog discovery and report the omission in diagnostics when profile loading is requested. Native plugin integration remains available for that source.
 
+Workspace migration leaves the Marketplace source unchanged. The consuming
+project stores native runtime data and ownership records in its configuration
+directory and applies selected settings and plugin registrations to its code
+checkout. See the [runtime data contract](PROJECT-CONFIGURATION.md#agent-runtime-data).
+
 ## Profile file: `profile.yaml`
 
 Each profile file is YAML with `apiVersion: uae@v2`, a stable `id`, a human-readable `name`, and an activation policy. Optional `description` describes its purpose. Optional `tags` accepts a string or a list of strings for classification. `activation` is `optional` or `forced`:
@@ -99,7 +104,7 @@ agent-filtered instruction text before migrating it.
 
 Native settings remain in `agents/codex/config.toml` and
 `agents/claude-code/settings.json`. A profile's settings apply only when the
-profile is active at the project root, since the managed agent home is shared
+profile is active at the project root, since native settings are project-wide
 across paths. Implementations SHOULD report settings skipped for path-only
 selections.
 
