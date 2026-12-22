@@ -260,6 +260,8 @@ Git sources may select a branch, tag, or commit using `ref` or a revision suffix
 
 A standalone skill declaration has `type`, `source`, and `name`, where `name` matches the skill's `SKILL.md` frontmatter. A plugin declaration has an `id` of `plugin@marketplace`; optional agent lists restrict its applicability.
 
+Git-backed standalone skills may set `sparse` to the repository-relative directory containing their `SKILL.md`, for example `skills/git-commit`. The file must have the declared name and a nonempty description. Absolute paths, parent traversal and unsafe components are rejected. Local and Marketplace skill declarations cannot set `sparse`. Without it, AgentEnv searches the source recursively. Sparse checkouts include the selected skill's regular assets and request Git blob filtering when supported. A server may transfer all objects while the working tree remains sparse.
+
 Marketplace `agentenv` and `trusted` are independent booleans, both defaulting to false. `agentenv: true` opts the source into the catalog extension described in the [Marketplace contract](MARKETPLACES.md). `trusted: true` permits automatic activation of forced profiles at root and supplies selected item defaults in Config. Trust has no effect while AgentEnv is disabled. Untrusted forced profiles require explicit project selection. Optional profiles always require selection.
 
 `plugins` controls native plugin registration independently and defaults to true. `artefacts` is a list of catalog kinds such as `agents`, `plugins`, `mcp`, and `skills`. An optional `agents` list limits a Marketplace or plugin declaration to the named agent IDs.
