@@ -20,7 +20,7 @@ The [Project configuration contract](PROJECT-CONFIGURATION.md) defines the manif
 
 The repository root is the global project scope. A project may define additional paths relative to the repository root. Environment variables and skills declared at the root apply throughout the repository. Declarations on a path apply to that path and its descendants, with the closest applicable value taking precedence where values can override one another.
 
-Profile selections may be global or path-scoped. A global selection is inherited by project paths. Required profiles apply whenever their Marketplace is declared; optional profiles require a project selection. A selection can enable a profile's conventions and choose which optional hooks are active.
+Profile selections may be global or path-scoped. A global selection is inherited by project paths. Required profiles apply whenever their Marketplace is declared; optional profiles require a project selection. A selection can enable a profile's conventions. Optional Marketplace hooks can only be activated in the global `/` context and apply project-wide; path-scoped hook activation is unsupported.
 
 ## Marketplace model
 
