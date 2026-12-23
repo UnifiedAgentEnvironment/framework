@@ -48,7 +48,12 @@ template. Scoped templates live under
 `.agentenv/agents/paths/<project-path>/AGENTS.md`. Apply generates one
 `AGENTS.md` per scope from the shared template, selected profile guidance,
 documentation references and skill rules, including when only Claude Code
-is enabled. Claude Code must support reading AGENTS.md directly. Its
+is enabled. The root file lists configured paths and links to their generated
+`AGENTS.md` files when they contain instructions. Empty results, including
+whitespace-only files, are omitted. Apply removes unchanged managed copies
+that become empty and preserves project-owned files. In Config,
+edit the templates under Path Configuration, directly after Relative Path.
+Claude Code must support reading AGENTS.md directly. Its
 built-in reader requires version 2.1.277 or later, or 2.1.281 or later in
 some environments. Existing CLAUDE.md or CLAUDE.local.md files and native
 settings can affect discovery. AgentEnv does not generate CLAUDE.md.
