@@ -15,8 +15,6 @@ project-config/
 │       ├── AGENTS.md            # shared instructions
 │       ├── paths/
 │       │   └── frontend/AGENTS.md
-│       ├── codex/config.toml
-│       └── claude-code/settings.json
 ├── skills/
 │   └── local-skill/
 │       └── SKILL.md
@@ -53,16 +51,20 @@ is enabled. The root file lists configured paths and links to their generated
 whitespace-only files, are omitted. Apply removes unchanged managed copies
 that become empty and preserves project-owned files. In Config,
 edit the templates under Path Configuration, directly after Relative Path.
+Saving Config and applying a workspace also remove empty or whitespace-only
+private instruction templates, both global and scoped. Nonempty templates
+remain in place.
 Claude Code must support reading AGENTS.md directly. Its
 built-in reader requires version 2.1.277 or later, or 2.1.281 or later in
 some environments. Existing CLAUDE.md or CLAUDE.local.md files and native
 settings can affect discovery. AgentEnv does not generate CLAUDE.md.
 
-Native settings remain under `.agentenv/agents/<agent-id>/`.
-Codex uses `config.toml` and Claude Code uses `settings.json`. Move old
+Shared instructions remain under `.agentenv/agents/`. Move old
 agent-specific instruction files to the shared template after reviewing
 differences. An import-only Claude file contains no independent guidance.
-Preserve project-owned files when migrating.
+Native settings files under `.agentenv/agents/<agent-id>/` are no longer
+configuration inputs. Review and remove legacy files after migrating any
+needed MCP definitions to the portable format below.
 
 Documentation entries `arc42`, `adr` and `project` have an enablement
 value and a path relative to the specification root. Project defaults to
@@ -71,13 +73,15 @@ entry. It follows the same directory and link rules as Arc42 and ADR.
 Set `project: false` to disable it.
 The former `custom` entry is accepted on read and is saved as `project`.
 
-Each apply MUST merge present project settings files into the target's `.codex/config.toml` and `.claude/settings.json`, after the [active Marketplace profiles' agent settings](MARKETPLACES.md#profile-files-by-agent). Project values override matching settings. JSON objects and TOML tables merge recursively, so unrelated keys remain wherever they were defined. A supplied array or scalar replaces the value at its key. Claude hook groups are merged without duplicating matching entries, in accordance with the native hook behavior. A missing settings file leaves that project layer unapplied. [Command rules](#command-rules) are applied after this merge and add to permission arrays instead of replacing them.
+Apply generates agent configuration from the portable declarations, selected
+profiles, and managed defaults. Existing unrelated native settings are
+preserved. Generated entries are reconciled with ownership records.
 
 ## Repository path placeholders
 
 Use the following literal placeholders in managed Markdown (`.md`), JSON
 (`.json`) and TOML (`.toml`) templates, including shared instructions and
-native agent settings.
+MCP definitions and managed assets.
 
 | Placeholder | Value at Apply |
 | --- | --- |
@@ -96,29 +100,101 @@ expand other placeholders or environment variables such as `$HOME`.
 
 For example, a shared `AGENTS.md` template can say
 `Read the project context in <AGENTENV_CONFIG_PATH> and work in <AGENTENV_CODE_PATH>.`
-Native settings can use the same placeholders as values or keys.
+MCP connection fields and managed JSON and TOML assets can use the same
+placeholders. Apply expands them in generated files. AgentEnv generates
+the isolated home settings from the canonical repository paths.
 
-```json
-{
-  "permissions": {
-    "additionalDirectories": ["<AGENTENV_CONFIG_PATH>"]
-  }
-}
-```
+## MCP servers
 
-```toml
-[projects."<AGENTENV_CODE_PATH>"]
-trust_level = "trusted"
-```
+Configure project servers under `project.mcpServers` in
+`.agentenv/project.yaml`, using **Path Configuration → / (global) → MCP Servers**.
+Path-specific declarations are unsupported. Marketplace profiles use the same
+schema in `mcpServers`, without `enabled`. Only globally selected profiles
+contribute servers. Config applies Marketplace trust defaults and records
+explicit choices and definition snapshots. Changed definitions require review.
 
-The examples are template content. The generated settings contain the resolved
-paths. Project settings and active root-profile settings use the same expansion.
+Each entry has a unique `id` and a required `type` of `stdio` or `http`.
+All standalone MCP definitions apply to both configured agents.
+
+| Field | Applies to | Meaning |
+| --- | --- | --- |
+| `id`, `type` | Both | Stable identifier and transport. |
+| `enabled` | Project | Optional boolean, enabled by default. Toggle with Space. |
+| `command`, `args`, `cwd` | stdio | Executable, argument list and optional working directory. Relative directories resolve from the code checkout. |
+| `env` | stdio | Environment key-value pairs. A value of `${NAME}` forwards an environment variable. An empty value in Config forwards the variable with the same name as the key. |
+| `url` | http | Absolute HTTP or HTTPS Streamable HTTP endpoint. |
+| `headers`, `headersHelper` | http | Header key-value pairs and optional helper command. A whole-value `${NAME}` reads the named environment variable. |
+| `oauth` | http | Optional `clientId`, `clientSecret`, `scopes` list and `callbackPort`. Discovery and loopback callbacks use native defaults. |
+| `toolTimeoutMs` | Both | Tool-call timeout in milliseconds, at least 1000 and a multiple of 1000 for Codex. |
+| `permissions.allow`, `permissions.deny` | Both | Space-separated tool names. Codex writes `enabled_tools` and `disabled_tools`. Claude prefixes unqualified names with `mcp__<server>__` in project permission rules. Use `*` to allow or deny the whole Claude server. |
+| `permissions.defaultApproval` | Codex | Default tool approval mode. Current supported values are `auto`, `prompt`, `writes` and `approve`. |
+| `claude.alwaysLoad` | Both | Claude tool deferral setting. |
+| `codex.auth`, `codex.required`, `codex.startupTimeoutMs`, `codex.startupReadiness` | Codex | Native authentication fallback, startup and readiness options. |
+| `codex.tools.approvalByTool` | Codex | Per-tool approval overrides. |
+
+The editor accepts arguments as a space-separated string. Quote arguments
+containing spaces. Quotes are parsed without shell expansion. Use F5/F6 to
+reorder standalone servers. Environment and header pairs have their own editor.
+The OAuth submenu accepts a client secret for initial testing. It is stored in
+the project or profile and may appear in generated Codex configuration and
+selection snapshots. Do not commit real secrets. Use environment references for
+headers and environment values whenever possible.
+
+Claude receives `env` and `headers` with their variable references. Codex
+receives same-name environment references in `env_vars`, literal values in
+`env`, whole-value header references in `env_http_headers`, and literal headers
+in `http_headers`. An `Authorization: Bearer ${TOKEN}` header uses
+`bearer_token_env_var`. Mixed header templates cannot be represented by Codex
+and are rejected. For renamed environment variables, AgentEnv uses its stdio
+adapter to forward the value under the requested name. Claude also uses this
+adapter for working directories because its native MCP configuration does not
+honor `cwd`.
+
+The Permissions submenu accepts tool names separated by spaces. For example,
+`allow: [get_file, search_components]` becomes Codex's
+`enabled_tools = ["get_file", "search_components"]` and Claude permission
+rules `mcp__<server>__get_file` and `mcp__<server>__search_components`.
+`deny` maps to Codex's `disabled_tools` and Claude's `permissions.deny`.
+Claude's `enabledMcpjsonServers` list contains generated project server IDs so
+Claude can approve those entries after the workspace is trusted. Codex's
+`default_tools_approval_mode` is configured by `permissions.defaultApproval`.
+Claude has no matching per-server default field, so its allow and deny rules
+provide the permission behavior there.
+
+Claude stores an OAuth client secret through its native credential registration
+command. It is never written to the generated `.mcp.json`. Codex receives the
+temporary secret in `oauth.client_secret`. An explicit Authorization header
+cannot be combined with OAuth settings. Codex approval modes are `auto`,
+`prompt`, `writes` and `approve`. Disabled tools take precedence over enabled
+tools. Unsupported transport fields and duplicate IDs are rejected.
+
+Installed plugins can also provide MCP servers. The global list shows their
+source and lets you toggle individual servers. Choices are stored in
+`project.pluginMcpServers` as `plugin`, `server` and `enabled`. New servers
+follow the native plugin default. Migration preserves the effective state of
+previously skipped Claude servers and Codex opt-outs. Legacy per-agent MCP
+filters require review before conversion to shared definitions.
+
+Apply writes Claude's standalone and selected plugin definitions to
+`.mcp.json` in the code checkout. Claude's strict mode skips native plugin
+MCP loading, so selected plugin definitions are copied with distinct names
+and plugin path variables are resolved. Claude plugin servers using
+`${user_config.*}` cannot be copied automatically. Disable those servers
+and configure a standalone definition if needed. Codex standalone definitions
+and plugin policy overrides are written to the checkout's
+`.codex/config.toml`. Unrelated entries are preserved and conflicting edits
+require review. Native workspace trust, OAuth and administrator policies still
+apply.
+
+See the [Claude MCP documentation](https://code.claude.com/docs/en/mcp),
+[Claude CLI reference](https://code.claude.com/docs/en/cli-reference) and
+[Codex configuration reference](https://developers.openai.com/codex/config-reference/).
 
 ## Agent hook configuration
 
 The project's recorded selections determine which Marketplace hooks are enabled. The editor defaults eligible items to selected for trusted sources and unselected for untrusted sources. Implementations MUST save explicit selections and deselections separately from trust-generated defaults. Apply MUST use saved choices and current trust. Removing trust invalidates automatic choices and leaves explicit choices eligible for explicitly active profiles. Implementations MUST resolve applicable hooks for each configured agent, respecting the hook's agent filter and project scope. A project selection authorizes configuration of the hook for applicable agents.
 
-Marketplace AI and Git hooks are supported only when selected in the global `/ (global)` context, which corresponds to the repository root. Activating hooks under a project path is unsupported. Global hooks apply project-wide, including all paths. A profile may still be selected for a path for its instructions and other supported items. Do not rely on path-selected hooks for isolation. Older AgentEnv versions may still register them at root. Native settings and plugins can independently configure hooks and permissions and require separate review.
+Marketplace AI and Git hooks are supported only when selected in the global `/ (global)` context, which corresponds to the repository root. Activating hooks under a project path is unsupported. Global hooks apply project-wide, including all paths. A profile may still be selected for a path for its instructions and other supported items. Do not rely on path-selected hooks for isolation. Older AgentEnv versions may still register them at root. Native plugins can independently configure hooks and permissions and require separate review.
 
 Implementations MUST aim for the same hook behavior across all configured harnesses. Use the same event, matcher, command, scope and ordering wherever the native interfaces support them. The native files and approval mechanisms may differ. Report unsupported events, matchers or trust requirements and any setting that prevents an enabled hook from running. Implementations MUST NOT silently treat an unavailable hook as active.
 
@@ -135,7 +211,7 @@ Reconcile only generated hook entries and preserve unrelated native settings and
 
 ## Command rules
 
-Command rules let the project and Marketplace profiles pre-approve, confirm, or block shell commands once for every configured agent. They are declared as `commandRules` in `project.yaml` (under `project`) and in a Marketplace [`profile.yaml`](MARKETPLACES.md#profile-file-profileyaml). Everything else about permissions, such as file access, network, MCP tools, permission modes, and sandbox or approval policy, stays in the native settings files.
+Command rules let the project and Marketplace profiles pre-approve, confirm, or block shell commands once for every configured agent. They are declared as `commandRules` in `project.yaml` (under `project`) and in a Marketplace [`profile.yaml`](MARKETPLACES.md#profile-file-profileyaml). AgentEnv owns sandbox and approval defaults in the isolated agent homes. MCP connections are configured separately.
 
 ```yaml
 project:
@@ -183,15 +259,23 @@ Implementations render the resolved rules on every apply, after Marketplace defa
 
 An agent that is not configured in the manifest receives nothing. If a rule cannot be rendered for an agent with the same meaning, implementations MUST report that instead of approximating it.
 
-Command rules are not a security boundary. Each agent matches rules against the command text it sees: wrappers, alternative spellings such as `git -C . push`, and compound commands are handled differently by Claude Code and Codex, and the framework does not equalise them. Codex can split simple shell chains, while more complex scripts may be treated as a single invocation. Use agent sandboxing and managed settings where a command must reliably be blocked.
+Command rules are not a security boundary. Each agent matches rules against the command text it sees: wrappers, alternative spellings such as `git -C . push`, and compound commands are handled differently by Claude Code and Codex, and the framework does not equalise them. Codex can split simple shell chains, while more complex scripts may be treated as a single invocation. Use agent sandboxing and managed policy where a command must reliably be blocked.
 
 ## Agent runtime data
 
-Implementations MUST store native runtime homes under `<config-dir>/.agentenv/.homedirs/<agent>/`, keyed by the native launch name. Starts from the code root and its configured paths share the same home for an agent. AgentEnv MUST write configured native settings and plugin registrations into the target's `.codex/` and `.claude/` directories. AgentEnv ownership records live under `<config-dir>/.agentenv/.states/` and the target agent's `.agentenv/` directory.
+Implementations MUST store native runtime homes under `<config-dir>/.agentenv/.homedirs/<agent>/`, keyed by the native launch name. Starts from the code root and its configured paths share the same home for an agent. AgentEnv writes its managed defaults to the isolated homes and generated project configuration to the target checkout. AgentEnv ownership records live under `<config-dir>/.agentenv/.states/` and the target agent's `.agentenv/` directory.
 
 For a Git configuration repository, implementations MUST exclude `.agentenv/.homedirs/` and `.agentenv/.states/` through Git's local `info/exclude`. Implementations SHALL migrate the previous `.agenthome/` and `.agentenv-state/` directories without overwriting existing destinations and update stored native cache paths. The legacy spelling `.agentenv-states/` is also supported. During an upgrade, implementations SHALL inspect registered workspaces and obtain user consent before moving storage, migrating native settings, and reapplying configuration. Declining SHALL leave those workspaces unchanged. Newly generated target settings and ownership files SHOULD be excluded locally when they can contain machine-specific paths. Existing tracked project settings MUST be preserved and merged. An archive that includes hidden files can capture runtime data along with portable configuration.
 
-Codex loads project settings only when the project is trusted. Options restricted to user or session scope SHALL be supplied from configured project values as session overrides. Avoid placing secrets in those values. Legacy managed-home settings SHALL be moved into the target with a backup. Implementations do not migrate previous homes under `.agents/<agent>/`. Native `.agents/skills/` and Marketplace metadata remain untouched. Preserve Git exclusions without recorded ownership and detect tracked runtime data and unsafe paths before writing.
+Codex loads project settings only when the project is trusted. AgentEnv
+writes `sandbox_mode`, `approval_policy`, `approvals_reviewer`, writable
+roots, daemon settings and project trust to the isolated Codex home. It
+writes Claude's default permission mode, additional directories and sandbox
+settings to the isolated Claude home. The user does not edit these defaults
+in Config. Codex starts with `--disable apps`. Claude starts with
+`--strict-mcp-config`, `--mcp-config <project-dir>/.mcp.json` and
+`--settings '{"disableClaudeAiConnectors": true}'`. Legacy managed-home
+settings are backed up during migration. Implementations do not migrate previous homes under `.agents/<agent>/`. Native `.agents/skills/` and Marketplace metadata remain untouched. Preserve Git exclusions without recorded ownership and detect tracked runtime data and unsafe paths before writing.
 
 ### Workspace migration during upgrades
 
@@ -202,7 +286,7 @@ leaves the workspace and its registration unchanged. Noninteractive upgrades
 SHALL leave migration for an explicit later action.
 
 After approval, implementations SHALL move legacy storage, update stored cache
-paths, migrate managed native settings into the target with backups, and
+paths, back up legacy native settings before managing the isolated homes, and
 reapply and verify the project configuration. Preserve credentials, session
 history, and unrelated native data. Existing conflicting destinations require
 review. An interrupted migration SHALL remain identifiable and be retryable.
@@ -224,7 +308,7 @@ read-only.
 
 ## `.agentenv/project.yaml`
 
-The manifest is YAML. Its top-level `apiVersion` identifies the framework contract. `id` is a stable project identifier; `name` is a human-readable name; and `version` identifies the project's manifest release. `agents` lists the agent harnesses intended for the project.
+The manifest is YAML. Its top-level `apiVersion` identifies the framework contract. `id` is a stable project identifier; `name` is a human-readable name; and `version` identifies the project's manifest release. Both supported agent harnesses are available by default.
 
 ```yaml
 apiVersion: uae@v2
@@ -234,9 +318,6 @@ version: 1.0.0
 projectLayout: dual
 specificationLocation: config
 
-agents:
-  - id: codex
-  - id: claude-code
 
 environmentVariables:
   - key: APP_MODE
@@ -296,14 +377,14 @@ project:
 | `id`, `name`, `version` | Stable project identity, display name, and manifest version. |
 | `projectLayout` | `single` or `dual`. Defaults to `dual`. |
 | `specificationLocation` | `config` or `code` in Dual Repository. Defaults to `config`. |
-| `agents` | Agent harnesses enabled for this project. Each entry has an `id`. |
+| `agents` | Legacy harness selection. New projects omit it and use both supported harnesses. |
 | `environmentVariables` | Root environment variables, as `key` and scalar `value` entries. |
 | `specification` | Enabled architecture, decision, and requirements documentation locations. |
 | `marketplaces` | Catalog sources and capabilities used by the project. Each entry has `type` and `source`; it may also declare `ref`, `sparse`, `agents`, `plugins`, `agentenv`, and `artefacts`. |
 | `plugins` | Native plugin selectors in `plugin@marketplace` form, optionally limited to agents. |
 | `project` | Repository binding and root/path-scoped project declarations. |
 
-In Dual Repository, `project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.commandRules` declares root [command rules](#command-rules). `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
+In Dual Repository, `project.repository` identifies the code repository with `type` and `source`. It may include a `ref` for a Git source. `project.profiles` and `project.skills` define root selections. `project.mcpServers` declares global MCP servers and `project.pluginMcpServers` stores plugin overrides. `project.commandRules` declares root [command rules](#command-rules). `project.paths` contains repository subdirectories; each path may add environment variables, profiles, and skills. The root is implicit and is not listed as a path. Plugins are project-wide and are declared at the top level.
 
 Environment variables may be declared at the root and on paths. A path's values override root values with the same key. Path strings are relative to the code repository root and identify subdirectories.
 
@@ -327,7 +408,7 @@ Marketplace `agentenv` and `trusted` are independent booleans, both defaulting t
 
 `plugins` controls native plugin registration independently and defaults to true. `artefacts` is a list of catalog kinds such as `agents`, `plugins`, `mcp`, and `skills`. An optional `agents` list limits a Marketplace or plugin declaration to the named agent IDs.
 
-Teams migrating from implicit forced profiles should review each source, explicitly enable AgentEnv, and set trust only for approved sources. Review and save hook and rule choices in Config. Native settings and plugins have independent effects and should be reviewed separately.
+Teams migrating from implicit forced profiles should review each source, explicitly enable AgentEnv, and set trust only for approved sources. Review and save hook, rule and MCP choices in Config. Native plugins may have independent effects and should be reviewed separately.
 
 ## Example
 

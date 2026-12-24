@@ -2,7 +2,7 @@
 
 ## Marketplace contents
 
-A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs and related files. Shared instructions and native settings belong to individual profiles. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
+A Marketplace is a reusable source declared by one or more project manifests. It may contain native plugin material and an optional `.agentenv/` extension with profile catalogs and related files. Shared instructions and portable MCP definitions can belong to individual profiles. The extension's catalog entry point is `.agentenv/marketplace.yaml`.
 
 ```text
 marketplace/
@@ -13,9 +13,6 @@ marketplace/
 │       └── frontend/
 │           ├── profile.yaml
 │           ├── instructions.md
-│           └── agents/
-│               ├── codex/config.toml
-│               └── claude-code/settings.json
 ├── plugins/                   # optional native plugin contents
 └── skills/                    # optional skill contents
 ```
@@ -94,7 +91,7 @@ Project selections approve hooks by ID for each globally selected profile. Confi
 
 `commandRules` is an optional list that lets a profile pre-approve, confirm, or block shell commands for the project's agents. Each entry has a `command` prefix, a `decision` of `allow`, `ask`, or `deny`, and optionally `agents` and `justification`. Syntax, resolution, and rendering follow the [command rules contract](PROJECT-CONFIGURATION.md#command-rules). Every decision and scope requires a saved matching selection. Config initially selects eligible rules for trusted sources and leaves untrusted sources unselected. Rules selected for a path are registered at project root and apply project-wide. Like hook commands, rules from a Marketplace are not a security boundary.
 
-## Shared instructions and profile files by agent
+## Shared profile instructions
 
 A profile MAY provide `instructions.md` beside `profile.yaml`. Its text
 contributes once to the shared AGENTS.md at the selected scope and is visible
@@ -102,33 +99,27 @@ to all agents using that scope. Agent filters continue to govern native
 settings and other agent-specific features. Review any previously
 agent-filtered instruction text before migrating it.
 
-Native settings remain in `agents/codex/config.toml` and
-`agents/claude-code/settings.json`. A profile's settings apply only when the
-profile is active at the project root, since native settings are project-wide
-across paths. Implementations SHOULD report settings skipped for path-only
-selections.
+Profiles may declare `mcpServers` using the portable
+[project MCP schema](PROJECT-CONFIGURATION.md#mcp-servers). The Marketplace
+Config editor exposes the fields for the chosen `stdio` or `http` type.
+Only globally selected profiles contribute MCP servers. Config defaults
+eligible servers according to Marketplace trust and saves explicit choices
+and connection snapshots. Review changed definitions before enabling them.
+Use F5/F6 to reorder definitions. The shared editor offers transport-specific
+fields, key-value editing for environment variables and headers, and an OAuth
+submenu. Profile definitions apply to both configured agents.
 
-Apply root profile settings in Marketplace declaration order and profile
-catalog order, then merge project settings with highest precedence. JSON
-objects and TOML tables merge recursively. Arrays and scalars replace
-matching values. Profile `instructions.md`, native settings and managed
-Markdown, JSON and TOML assets may use `<AGENTENV_CONFIG_PATH>` for the
-configuration repository and `<AGENTENV_CODE_PATH>` for the code repository.
-Apply resolves these to the current machine's canonical absolute paths.
-See the [repository path placeholder contract](PROJECT-CONFIGURATION.md#repository-path-placeholders)
-for examples and escaping rules, and [project files by agent](PROJECT-CONFIGURATION.md#shared-instructions-and-project-files-by-agent)
-for project overrides.
-
-Move legacy `agents/codex/AGENTS.md` and `agents/claude-code/CLAUDE.md` to
-the shared `instructions.md` after reviewing differences. Remove obsolete
-import-only files after review. Marketplace-wide agent defaults remain
-unsupported.
+Native `agents/<agent-id>/config.toml` and `settings.json` files are no
+longer editable profile configuration. Review legacy values, move MCP
+connections into `mcpServers`, and remove obsolete files. Shared instruction
+templates and managed Markdown, JSON and TOML assets may use the
+[repository path placeholders](PROJECT-CONFIGURATION.md#repository-path-placeholders).
 
 ## Project selections
 
 Project manifests refer to a profile by `profile-id@marketplace-name`. The Marketplace name for this reference is derived from the configured source. For example, `frontend@team-marketplace` selects `frontend` from `example/team-marketplace`. The catalog's display name is independent of this reference. A project may select a profile at the repository root or under a configured path. Root selections are inherited by child paths.
 
-A private selection file records hook IDs and full command-rule snapshots by source, profile, and scope. Implementations define the file's schema and lifecycle. Config records explicit choices and deselections separately from trust-generated defaults. Apply uses saved choices and current trust without prompting. A changed rule requires a matching snapshot. New items take effect after Config saves them. Existing recorded choices without origin metadata remain explicit.
+A private selection file records hook IDs, MCP definitions and full command-rule snapshots by source, profile, and scope. Implementations define the file's schema and lifecycle. Config records explicit choices and deselections separately from trust-generated defaults. Apply uses saved choices and current trust without prompting. A changed rule requires a matching snapshot. New items take effect after Config saves them. Existing recorded choices without origin metadata remain explicit.
 
-Marketplace AI and Git hooks are supported only when selected in the global `/ (global)` context at the repository root. Path-scoped hook activation is unsupported. Global selections apply across the project and are inherited by paths. Profiles may still provide instructions and other supported items at a path. Older AgentEnv versions may register path-selected hooks at root, so do not rely on them for path isolation. Native plugin registration and native settings may independently enable hooks or permissions and require their own review.
-The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, native defaults, and plugin material.
+Marketplace AI and Git hooks are supported only when selected in the global `/ (global)` context at the repository root. Path-scoped hook activation is unsupported. Global selections apply across the project and are inherited by paths. Profiles may still provide instructions and other supported items at a path. Older AgentEnv versions may register path-selected hooks at root, so do not rely on them for path isolation. Native plugins may independently enable hooks or permissions and require their own review.
+The [Marketplace example](https://github.com/UnifiedAgentEnvironment/dummy-marketplace) contains a catalog, several profiles, shared instructions and plugin material.
